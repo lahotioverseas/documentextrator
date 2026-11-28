@@ -1,8 +1,9 @@
 // Sale Contract
 import { Type, ThinkingLevel } from '@google/genai';
 import { callGeminiWithFallback } from '../gemini/client';
-import { cleanAndParseJSON, sanitizeAIOutput } from '../gemini/json';
+import { cleanAndParseJSON, fixYarnCodes, sanitizeAIOutput } from '../gemini/json';
 import { buildImageParts } from '../gemini/parts';
+import { answerAll } from '../gemini/schema';
 
 export async function extractContract(body: any) {
   const { imageParts, textContent } = body;
@@ -29,6 +30,7 @@ CRITICAL INSTRUCTIONS & RULES:
        (e.g. "1  NE 30/1 CARDED PHYSICAL BCI  63,957.60  KG  USD  2.720  173,964.67") and the full description on the NEXT line, under it
        (e.g. "100% PHYSICAL BCI COTTON CARDED GREY YARN ON CONE FOR KNITTING."). Put BOTH lines, in that order, separated by a line break, in 'description':
        "NE 30/1 CARDED PHYSICAL BCI\\n100% PHYSICAL BCI COTTON CARDED GREY YARN ON CONE FOR KNITTING.". Never drop the first line because it shares a row with the numbers.
+     * Yarn codes use LETTERS: "OE" = open-end (letter O), "KW", "NE", "CW". Read "20OE X 20KW+70D" as written, never "200E X 20KW+70D".
    - Value in words: Total value written in words.
    - Quantity/Package details: NO. OF FCL / container count, TOLERANCE, INSURANCE.
    - Terms & Conditions: PAYMENT TERMS, DELIVERY TERMS, PORT OF LOADING, PORT OF DELIVERY, SHIPMENT MODE, PACKING, TRANSHIPMENT, PARTIAL SHIPMENT.
@@ -43,7 +45,7 @@ CRITICAL INSTRUCTIONS & RULES:
       systemInstruction: 'Extract trade finance sales/purchase contract data into strict structured JSON format with verbatim descriptions and exact fields directly from the attached document only. If a field is not present, set it to null. Output only valid JSON without duplicate items.',
       responseMimeType: 'application/json',
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      responseSchema: {
+      responseSchema: answerAll({
         type: Type.OBJECT,
         properties: {
           documentType: { type: Type.STRING },
@@ -128,9 +130,9 @@ CRITICAL INSTRUCTIONS & RULES:
           }
         },
         required: ['contractNo', 'exporter', 'buyer', 'items', 'totalValue', 'orderCurrency']
-      }
+      })
     }
   });
 
-  return sanitizeAIOutput(cleanAndParseJSON(response.text));
+  return fixYarnCodes(sanitizeAIOutput(cleanAndParseJSON(response.text)));
 }

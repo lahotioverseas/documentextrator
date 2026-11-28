@@ -1858,7 +1858,7 @@ export async function downloadStage4Zip(docSet: FinalDocumentSet, bankName?: str
   console.log(`[Export Audit] Parity check passed: ${pdfFiles.length} PDF and ${docxFiles.length} DOCX documents verified.`);
 
   // Readme & Manifest
-  const manifest = `Export Documentation Pack (Stage 4)
+  const manifest = `Export Documentation Pack
 Generated for: ${docSet.commercialInvoice.exporter.name}
 Invoice Number: ${docSet.commercialInvoice.invoiceNo}
 LC Number: ${docSet.commercialInvoice.lcReference}
@@ -1872,7 +1872,8 @@ Included Documents:
 5. Bills of Exchange - First & Second of Exchange (PDF & DOCX)
 6. Beneficiary Certificates (${docSet.beneficiaryCertificates.length} certificates in PDF & DOCX)
 
-All documents have been audited for zero discrepancies against MT700 clauses and contract terms.`;
+Generated from the uploaded LC, pre-shipment invoice and sale contract. Check every document
+against the LC terms before presenting it to the bank.`;
 
   zip.file('DOCUMENTATION_MANIFEST.txt', manifest);
 

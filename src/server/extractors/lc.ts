@@ -1,8 +1,9 @@
 // Letter of Credit (MT700 / Bank Advice)
 import { Type, ThinkingLevel } from '@google/genai';
 import { callGeminiWithFallback } from '../gemini/client';
-import { cleanAndParseJSON, sanitizeAIOutput } from '../gemini/json';
+import { cleanAndParseJSON, fixYarnCodes, sanitizeAIOutput } from '../gemini/json';
 import { buildImageParts } from '../gemini/parts';
+import { answerAll } from '../gemini/schema';
 
 export async function extractLC(body: any) {
   const { imageParts, textContent } = body;
@@ -70,6 +71,7 @@ TAG MAPPING:
     "NE 30/1, 100% PHYSICAL BCI COTTON ... QUANTITY: 63,957.60 KG, UNIT PRICE: 2.720 PER KGS"): include EVERY product and every
     shared line after them (end use, "AS PER PROFORMA INVOICE NO. ...", every proforma number, HS CODE, TERMS OF DELIVERY). Never shorten or summarise.
   * Leave out only table column headers such as 'Pos. Sales contract Specification Quantity in kg Price/kg in USD total Amount in USD'.
+  * Yarn codes use LETTERS: "OE" = open-end (letter O), "KW", "NE", "CW". Read "20OE X 20KW+70D" as written, never "200E X 20KW+70D".
   * 'goodsItems': one entry PER PRODUCT in 45A, in the order listed:
       description = that product's own lines verbatim (count, composition, end use of that product) WITHOUT its quantity/price line,
       quantity / uom / unitPrice / amount = that product's figures (write European numbers as numbers: "1.680,00" -> 1680, "2,85" -> 2.85),
@@ -94,7 +96,7 @@ TAG MAPPING:
       systemInstruction: 'Extract MT700 Letter of Credit data strictly from the attached document into JSON format with individual verbatim clause arrays for 46A and 47A. Extract each clause once. If a field is not present, set it to null. Ensure valid, concise JSON output without duplicate text.',
       responseMimeType: 'application/json',
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      responseSchema: {
+      responseSchema: answerAll({
         type: Type.OBJECT,
         properties: {
           lcNumber: { type: Type.STRING },
@@ -215,9 +217,9 @@ TAG MAPPING:
           }
         },
         required: ['lcNumber', 'issuingBank', 'applicant', 'beneficiary', 'currency', 'amount', 'raw46AClauses', 'raw47AClauses']
-      }
+      })
     }
   });
 
-  return sanitizeAIOutput(cleanAndParseJSON(response.text));
+  return fixYarnCodes(sanitizeAIOutput(cleanAndParseJSON(response.text)));
 }

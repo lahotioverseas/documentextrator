@@ -3,6 +3,7 @@ import { Type, ThinkingLevel } from '@google/genai';
 import { callGeminiWithFallback } from '../gemini/client';
 import { cleanAndParseJSON, sanitizeAIOutput } from '../gemini/json';
 import { buildImageParts } from '../gemini/parts';
+import { answerAll } from '../gemini/schema';
 
 export async function extractPreShipment(body: any) {
   const { imageParts, textContent } = body;
@@ -51,7 +52,7 @@ FIELDS:
       systemInstruction: 'Extract pre-shipment export invoice data into strict JSON, verbatim, from the attached document only. Missing fields are null.',
       responseMimeType: 'application/json',
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      responseSchema: {
+      responseSchema: answerAll({
         type: Type.OBJECT,
         properties: {
           invoiceNo: { type: Type.STRING },
@@ -124,7 +125,7 @@ FIELDS:
           bankName: { type: Type.STRING }
         },
         required: ['invoiceNo', 'invoiceDate', 'packageCount', 'totalAmount']
-      }
+      })
     }
   });
 

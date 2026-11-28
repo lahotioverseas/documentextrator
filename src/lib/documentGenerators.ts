@@ -73,8 +73,11 @@ export function mergeContractItemDescription<T extends ContractLineItem>(item: T
     .map(l => l.trim())
     .filter(Boolean)
     .forEach(l => {
-      const key = l.toUpperCase().replace(/\s+/g, ' ');
-      if (!lines.some(x => x.toUpperCase().replace(/\s+/g, ' ').includes(key))) lines.push(l);
+      const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ');
+      const shown = lines.map(norm);
+      // Skip a line already shown, or one only re-joining pieces of lines above ("<line 1>, SELVEDGE LENO: 24 M")
+      const isShown = (part: string) => shown.some(x => x.includes(norm(part)));
+      if (!isShown(l) && !(lines.length && l.split(/\s*,\s*/).filter(Boolean).every(isShown))) lines.push(l);
     });
   return { ...item, description: lines.join('\n'), specification: undefined, composition: undefined, yarnDetails: undefined };
 }

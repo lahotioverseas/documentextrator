@@ -174,3 +174,17 @@ export function sanitizeAIOutput(obj: any): any {
   }
   return obj;
 }
+
+/**
+ * Scans often make the letter O in the open-end yarn code look like a zero: "20OE X 20KW" read as
+ * "200E X 20KW". A count followed by "0E X" is never a real code, so restore the letter.
+ */
+export function fixYarnCodes<T>(obj: T): T {
+  const fix = (s: string) => s.replace(/\b(\d{1,2})0E(?=\s*[X×]\s*\d)/g, '$1OE');
+  const walk = (v: any): any =>
+    typeof v === 'string' ? fix(v)
+      : Array.isArray(v) ? v.map(walk)
+        : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]))
+          : v;
+  return walk(obj);
+}
