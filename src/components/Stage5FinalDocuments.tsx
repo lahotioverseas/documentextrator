@@ -41,7 +41,7 @@ import {
   syncBeneficiaryCertShipmentParticulars,
   syncBeneficiaryCertEmailDetails
 } from '../lib/documentSync';
-import { cleanMarksAndNos, bankPayToText } from '../lib/documentGenerators';
+import { cleanMarksAndNos, bankPayToText, formatKgs } from '../lib/documentGenerators';
 import { BLDescriptionExtras } from './BLDescriptionExtras';
 import {
   CheckCircle2,
@@ -1337,7 +1337,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                           <InlineEditable
                             as="span"
                             type="number"
-                            value={docs.packingList.totalGrossWtKg && Number(docs.packingList.totalGrossWtKg) > 0 ? Number(docs.packingList.totalGrossWtKg).toFixed(2) : ''}
+                            value={docs.packingList.totalGrossWtKg && Number(docs.packingList.totalGrossWtKg) > 0 ? Number(docs.packingList.totalGrossWtKg).toFixed(3) : ''}
                             onSave={(v) => updatePacking('totalGrossWtKg', parseFloat(v) || 0)}
                             className="font-bold text-slate-900 text-xs block"
                           />
@@ -1347,7 +1347,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                           <InlineEditable
                             as="span"
                             type="number"
-                            value={docs.packingList.totalNetWtKg && Number(docs.packingList.totalNetWtKg) > 0 ? Number(docs.packingList.totalNetWtKg).toFixed(2) : ''}
+                            value={docs.packingList.totalNetWtKg && Number(docs.packingList.totalNetWtKg) > 0 ? Number(docs.packingList.totalNetWtKg).toFixed(3) : ''}
                             onSave={(v) => updatePacking('totalNetWtKg', parseFloat(v) || 0)}
                             className="font-bold text-slate-900 text-xs block"
                           />
@@ -1417,7 +1417,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                         <td className="p-2 border-r border-slate-400 text-right font-medium text-slate-900">
                           <InlineEditable
                             type="number"
-                            value={row.netWtKg != null ? Number(row.netWtKg).toFixed(2) : ''}
+                            value={row.netWtKg != null ? Number(row.netWtKg).toFixed(3) : ''}
                             onSave={(v) => updatePackingRow(idx, 'netWtKg', parseFloat(v) || 0)}
                             className="font-medium text-slate-900"
                           /> KGS
@@ -1425,7 +1425,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                         <td className="p-2 text-right font-medium text-slate-900">
                           <InlineEditable
                             type="number"
-                            value={row.grossWtKg != null ? Number(row.grossWtKg).toFixed(2) : ''}
+                            value={row.grossWtKg != null ? Number(row.grossWtKg).toFixed(3) : ''}
                             onSave={(v) => updatePackingRow(idx, 'grossWtKg', parseFloat(v) || 0)}
                             className="font-medium text-slate-900"
                           /> KGS
@@ -1634,7 +1634,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       <div className="pt-2 border-t border-slate-100">
                         <span className="text-slate-500 text-[10px] font-bold block uppercase">TOTAL GROSS WT:</span>
                         <p className="font-mono font-bold text-slate-900">
-                          {Number(docs.billOfLading.totalGrossWtKg).toFixed(3)} KGS
+                          {formatKgs(docs.billOfLading.totalGrossWtKg)}
                         </p>
                       </div>
                     )}
@@ -1642,7 +1642,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       <div className="pt-1">
                         <span className="text-slate-500 text-[10px] font-bold block uppercase">TOTAL NET WT:</span>
                         <p className="font-mono font-bold text-slate-900">
-                          {Number(docs.billOfLading.totalNetWtKg).toFixed(3)} KGS
+                          {formatKgs(docs.billOfLading.totalNetWtKg)}
                         </p>
                       </div>
                     )}
@@ -1826,7 +1826,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                     <div className="text-slate-900 text-xs font-semibold flex items-center gap-1">
                       <InlineEditable
                         type="number"
-                        value={docs.certificateOfOrigin.grossWeightKg && Number(docs.certificateOfOrigin.grossWeightKg) > 0 ? docs.certificateOfOrigin.grossWeightKg : ''}
+                        value={docs.certificateOfOrigin.grossWeightKg && Number(docs.certificateOfOrigin.grossWeightKg) > 0 ? Number(docs.certificateOfOrigin.grossWeightKg).toFixed(3) : ''}
                         onSave={(v) => updateCOO('grossWeightKg', parseFloat(v) || 0)}
                       />
                       <span>KGS</span>
@@ -1838,7 +1838,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                     <div className="text-slate-900 text-xs font-semibold flex items-center gap-1">
                       <InlineEditable
                         type="number"
-                        value={docs.certificateOfOrigin.netWeightKg && Number(docs.certificateOfOrigin.netWeightKg) > 0 ? docs.certificateOfOrigin.netWeightKg : ''}
+                        value={docs.certificateOfOrigin.netWeightKg && Number(docs.certificateOfOrigin.netWeightKg) > 0 ? Number(docs.certificateOfOrigin.netWeightKg).toFixed(3) : ''}
                         onSave={(v) => updateCOO('netWeightKg', parseFloat(v) || 0)}
                       />
                       <span>KGS</span>

@@ -54,6 +54,9 @@ export function cleanGoodsDescriptionVerbatim(rawText: string): string {
     cleaned = cleaned.substring(0, docReqMatch.index).trim();
   }
 
+  // SWIFT separates 45A paragraphs with a line holding only "." — not part of the goods description
+  cleaned = cleaned.split('\n').filter(l => !/^[\s.,:;\-–—_*]+$/.test(l)).join('\n');
+
   // Clean any leading punctuation or orphan symbols left by header stripping
   cleaned = cleaned.replace(/^[,\s.:;\-–—]+/, '').replace(/\n{3,}/g, '\n\n').trim();
 
@@ -269,6 +272,16 @@ export function detectTransportMode(
     return { modeLabel: 'By Air', isRoad: false };
   }
   return { modeLabel: 'By Sea', isRoad: false };
+}
+
+/**
+ * Weights as on the pre-shipment invoice and every Lahoti document: "7,755.500 KGS".
+ * Fixed en-US format so the browser's language never changes the separators.
+ */
+export function formatKgs(kg: number | string | null | undefined): string {
+  const n = Number(kg);
+  if (kg == null || kg === '' || !Number.isFinite(n)) return '';
+  return `${n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} KGS`;
 }
 
 export function numberToWords(num: number, currency = 'USD'): string {
@@ -513,7 +526,7 @@ export function exportDataFromPreShipment(
   const firstMarkLine = marks.split('\n')[0]?.trim() || '';
   const buyerBlock = pre.buyer?.trim()
     || (lc?.applicant?.name
-      ? [lc.applicant.name, lc.applicant.address].filter(Boolean).join('\n')
+      ? [lc.applicant.name, applicantAddress(lc)].filter(Boolean).join('\n')
       : [contract?.buyer?.name, contract?.buyer?.address].filter(Boolean).join('\n'));
   const val = (v?: string | null) => (v || '').trim();
   const portOfLoading = val(pre.portOfLoading) || cleanPort(lc?.portOfLoading || contract?.portOfLoading || '');
@@ -1049,8 +1062,17 @@ function formatPartyBlock(party: string, country?: string): string[] {
   return [name + (nameMatch[2] ? ',' : ''), ...formatAddressLines(rest, country)];
 }
 
+/** LC 50 address without the company name, which the extraction sometimes repeats as its first line. */
+function applicantAddress(lc: Pick<LCDetails, 'applicant'>): string {
+  const key = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const name = key(lc.applicant?.name || '');
+  const lines = (lc.applicant?.address || '').split('\n');
+  while (name && lines.length && key(lines[0]) === name) lines.shift();
+  return lines.join('\n');
+}
+
 function applicantBlockLines(lc: LCDetails, bin: string, country: string): string[] {
-  const lines = [lc.applicant?.name || '', ...formatAddressLines(lc.applicant?.address || '', country)].filter(Boolean);
+  const lines = [lc.applicant?.name || '', ...formatAddressLines(applicantAddress(lc), country)].filter(Boolean);
   if (bin) lines.push(`BIN NO. ${bin}`);
   return lines;
 }
@@ -1431,7 +1453,7 @@ export function generateFinalDocumentSet(
 
   const recipientFor = (r: { party: string; email: string }) => {
     if (/^(?:THE\s+)?APPLICANT\b/i.test(r.party) || !r.party) {
-      return { address: [lc.applicant?.name, ...formatAddressLines(lc.applicant?.address || '', country)].filter(Boolean).join('\n'), email: r.email };
+      return { address: [lc.applicant?.name, ...formatAddressLines(applicantAddress(lc), country)].filter(Boolean).join('\n'), email: r.email };
     }
     return { address: formatPartyBlock(r.party, country).join('\n'), email: r.email };
   };

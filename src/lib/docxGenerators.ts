@@ -22,7 +22,7 @@ import {
   BillOfExchangeFinal,
   BeneficiaryCertFinal
 } from '../types';
-import { blExtraLines } from './documentGenerators';
+import { blExtraLines, formatKgs } from './documentGenerators';
 
 // Styling borders
 const stdBorder = { style: BorderStyle.SINGLE, size: 4, color: '334155' };
@@ -976,12 +976,12 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                     children: [
                       ...(packing.totalGrossWtKg != null && Number(packing.totalGrossWtKg) > 0 ? [
                         new Paragraph({ children: [new TextRun({ text: 'GROSS WT :', size: 14 })] }),
-                        new Paragraph({ children: [new TextRun({ text: `${Number(packing.totalGrossWtKg).toFixed(2)} KGS`, bold: true, size: 15 })] }),
+                        new Paragraph({ children: [new TextRun({ text: formatKgs(packing.totalGrossWtKg), bold: true, size: 15 })] }),
                         new Paragraph({ text: '' })
                       ] : []),
                       ...(packing.totalNetWtKg != null && Number(packing.totalNetWtKg) > 0 ? [
                         new Paragraph({ children: [new TextRun({ text: 'NET WT :', size: 14 })] }),
-                        new Paragraph({ children: [new TextRun({ text: `${Number(packing.totalNetWtKg).toFixed(2)} KGS`, bold: true, size: 15 })] })
+                        new Paragraph({ children: [new TextRun({ text: formatKgs(packing.totalNetWtKg), bold: true, size: 15 })] })
                       ] : [])
                     ]
                   }),
@@ -1023,8 +1023,8 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                       new TableCell({ width: { size: 24, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.count || '', size: 14 })] })] }),
                       new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.noOfUnits || '', size: 14 })] })] }),
                       new TableCell({ width: { size: 26, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.containerSealNo || '', size: 14 })] })] }),
-                      new TableCell({ width: { size: 13, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.netWtKg != null ? `${Number(r.netWtKg).toFixed(2)} KGS` : '—', size: 14 })] })] }),
-                      new TableCell({ width: { size: 13, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.grossWtKg != null ? `${Number(r.grossWtKg).toFixed(2)} KGS` : '—', size: 14 })] })] })
+                      new TableCell({ width: { size: 13, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.netWtKg != null ? formatKgs(r.netWtKg) : '—', size: 14 })] })] }),
+                      new TableCell({ width: { size: 13, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: r.grossWtKg != null ? formatKgs(r.grossWtKg) : '—', size: 14 })] })] })
                     ]
                   })
               ),
@@ -1053,13 +1053,13 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                     width: { size: 13, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
-                    children: [new Paragraph({ children: [new TextRun({ text: packing.totalNetWtKg != null ? `${Number(packing.totalNetWtKg).toFixed(2)} KGS` : '—', bold: true, size: 14 })] })]
+                    children: [new Paragraph({ children: [new TextRun({ text: packing.totalNetWtKg != null ? formatKgs(packing.totalNetWtKg) : '—', bold: true, size: 14 })] })]
                   }),
                   new TableCell({
                     width: { size: 13, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
-                    children: [new Paragraph({ children: [new TextRun({ text: packing.totalGrossWtKg != null ? `${Number(packing.totalGrossWtKg).toFixed(2)} KGS` : '—', bold: true, size: 14 })] })]
+                    children: [new Paragraph({ children: [new TextRun({ text: packing.totalGrossWtKg != null ? formatKgs(packing.totalGrossWtKg) : '—', bold: true, size: 14 })] })]
                   })
                 ]
               })
@@ -1163,6 +1163,11 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
           }
         },
         children: [
+          new Paragraph({
+            children: [new TextRun({ text: 'B/L INSTRUCTION', font: 'Times New Roman', size: 24 })],
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 200 }
+          }),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             layout: TableLayoutType.FIXED,
@@ -1184,11 +1189,6 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
                     borders: noBorders,
                     margins: { top: 75, bottom: 75, left: 75, right: 75 },
                     children: [
-                      new Paragraph({
-                        children: [new TextRun({ text: 'B/L INSTRUCTION', font: 'Times New Roman', size: 24 })],
-                        alignment: AlignmentType.CENTER,
-                        spacing: { after: 100 }
-                      }),
                       new Paragraph({
                         children: [new TextRun({ text: `Invoice No.\t${bl.invoiceNo || ''}`, font: 'Times New Roman', size: 20 })],
                         alignment: AlignmentType.RIGHT
@@ -1302,8 +1302,8 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
                       new Paragraph({ children: [new TextRun({ text: 'Marks & Nos./', ...textStyle })] }),
                       new Paragraph({ children: [new TextRun({ text: 'Container No', ...textStyle })] }),
                       ...createText(bl.marksAndNos || ''),
-                      ...(bl.totalGrossWtKg && !/GROSS\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL GROSS WT:\n${Number(bl.totalGrossWtKg).toFixed(3)} KGS`) : []),
-                      ...(bl.totalNetWtKg && !/NET\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL NET WT:\n${Number(bl.totalNetWtKg).toFixed(3)} KGS`) : []),
+                      ...(bl.totalGrossWtKg && !/GROSS\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL GROSS WT:\n${formatKgs(bl.totalGrossWtKg)}`) : []),
+                      ...(bl.totalNetWtKg && !/NET\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL NET WT:\n${formatKgs(bl.totalNetWtKg)}`) : []),
                       ...(bl.containerSealNos && !(bl.marksAndNos || '').includes(bl.containerSealNos) ? createText(`CONTAINER NO/SEAL NO: ${bl.containerSealNos}`) : [])
                     ]
                   }),
@@ -1354,8 +1354,8 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
     `${coo.portOfLoading || ''} ${coo.portOfDischarge || ''} ${coo.vesselFlightNo || ''}`
   );
   const modeLabel = isRoad ? 'By Road' : 'By Sea';
-  const grossValStr = (coo.grossWeightKg != null && Number(coo.grossWeightKg) > 0) ? `${Number(coo.grossWeightKg).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} KGS` : '';
-  const netValStr = (coo.netWeightKg != null && Number(coo.netWeightKg) > 0) ? `${Number(coo.netWeightKg).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} KGS` : '';
+  const grossValStr = (coo.grossWeightKg != null && Number(coo.grossWeightKg) > 0) ? formatKgs(coo.grossWeightKg) : '';
+  const netValStr = (coo.netWeightKg != null && Number(coo.netWeightKg) > 0) ? formatKgs(coo.netWeightKg) : '';
 
   const exporterName = coo.exporter?.name || '';
   const exporterAddress = coo.exporter?.address || '';

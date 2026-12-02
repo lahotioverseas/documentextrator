@@ -1,7 +1,7 @@
 // Field-by-field check of generated documents against the real LOL/0138/26-27 document set,
 // plus LC ledger (multiple invoices under one LC) behaviour. Run: npm test
 import { contract, lc, preShipment, shipment } from './fixtures/lol0138';
-import { exportDataFromPreShipment, generateFinalDocumentSet, generateComplianceChecklist, blExtraLines } from '../src/lib/documentGenerators';
+import { exportDataFromPreShipment, generateFinalDocumentSet, generateComplianceChecklist, blExtraLines, formatKgs } from '../src/lib/documentGenerators';
 import { checkShipmentAgainstLC, computeLCUtilization, upsertShipmentRecord } from '../src/lib/lcLedger';
 import { LCLedgerEntry } from '../src/types';
 
@@ -286,6 +286,22 @@ u = computeLCUtilization(lc, entry.shipments);
 eq('ledger: two invoices -> shipped value', u.shippedAmount, 71922.68);
 eq('ledger: two invoices -> balance qty', u.balanceQuantity, 101789.43);
 eq('ledger: shipment count', u.shipmentCount, 2);
+
+// ---------------------------------------------------------------- LC as extracted on the live site
+// 45A keeps SWIFT's "." separator lines, and 50 repeats the applicant name as the first address line
+const liveLc = {
+  ...lc,
+  applicant: { ...lc.applicant, address: `SANJANA FABRICS LTD.\n${lc.applicant.address}` },
+  goodsDescriptionVerbatim: lc.goodsDescriptionVerbatim.replace(/\n(TOTAL CPT)/, '\n.\n$1').replace(/(USD 7,000\.00\))/, '$1\n.')
+};
+const liveDocs = generateFinalDocumentSet(exportDataFromPreShipment(preShipment, liveLc, contract), liveLc, [], undefined, shipment);
+eq('live LC: invoice description same as with the clean LC', norm(liveDocs.commercialInvoice.lineItems[0].description), norm(docs.commercialInvoice.lineItems[0].description));
+truthy('live LC: no line holding only "."', !/^\s*\.\s*$/m.test(liveDocs.billOfLading.goodsDescription), liveDocs.billOfLading.goodsDescription);
+eq('live LC: buyer printed once on the invoice', liveDocs.commercialInvoice.buyerIfOtherThanConsignee, docs.commercialInvoice.buyerIfOtherThanConsignee);
+eq('live LC: B/L notify printed once', liveDocs.billOfLading.notifyParty1, docs.billOfLading.notifyParty1);
+eq('live LC: COO consignee printed once', liveDocs.certificateOfOrigin.consignee, docs.certificateOfOrigin.consignee);
+
+eq('weights: one format on every document', [formatKgs(7755.5), formatKgs(7679.5), formatKgs('12'), formatKgs(null)], ['7,755.500 KGS', '7,679.500 KGS', '12.000 KGS', '']);
 
 // ---------------------------------------------------------------- report
 console.log(`\n${passed} checks passed, ${failures.length} failed\n`);

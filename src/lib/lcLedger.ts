@@ -172,11 +172,14 @@ export function checkShipmentAgainstLC(
         `Confirm an amendment or that the shipments qualify as one shipment (UCP 600 art. 31) before presenting.`
       );
     } else if (u.lcQuantity != null) {
-      const minQty = u.lcQuantity * (1 - (Number(lc.tolerancePercentage?.negative) || 0) / 100);
+      const negTol = Number(lc.tolerancePercentage?.negative) || 0;
+      const minQty = u.lcQuantity * (1 - negTol / 100);
       if (candidate.quantity < minQty) {
         warnings.push(
-          `LC field 43P says partial shipments NOT ALLOWED, but this shipment (${candidate.quantity.toLocaleString('en-US')} ${u.quantityUom}) ` +
-          `is below the LC quantity less tolerance (${round3(minQty).toLocaleString('en-US')} ${u.quantityUom}).`
+          `LC field 43P says partial shipments NOT ALLOWED, so one shipment must cover the whole LC quantity. ` +
+          `This shipment is ${candidate.quantity.toLocaleString('en-US')} ${u.quantityUom}, below the minimum ` +
+          `${round3(minQty).toLocaleString('en-US')} ${u.quantityUom} (LC 45A quantity ${u.lcQuantity.toLocaleString('en-US')} ` +
+          `${u.quantityUom} less the ${negTol}% tolerance in 39A). The bank can treat this as a discrepancy unless the LC is amended.`
         );
       }
     }
@@ -192,7 +195,11 @@ export function checkShipmentAgainstLC(
     errors.push(`Shipment date ${candidate.shipmentDate} is after the LC expiry ${lc.expiryDate} (31D).`);
   }
   if (!shipDate && expiry && new Date() > expiry) {
-    errors.push(`LC expired on ${lc.expiryDate} (31D).`);
+    errors.push(
+      `LC expired on ${expiry.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} ` +
+      `(LC field 31D "${lc.expiryDate}"), and today is later. If the goods were already shipped before that date, ` +
+      `enter the LR / B/L number and date at Step 4.`
+    );
   }
 
   return { errors, warnings };

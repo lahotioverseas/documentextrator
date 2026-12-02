@@ -51,7 +51,7 @@ function safeText(doc: jsPDF, text: any, x: number, y: number, options?: any) {
 }
 import { jsPDF } from 'jspdf';
 import { lahotiOverseasLogo } from '../image/logo';
-import { cleanMarksAndNos, blExtraLines } from './documentGenerators';
+import { cleanMarksAndNos, blExtraLines, formatKgs } from './documentGenerators';
 import {
   Document,
   Packer,
@@ -887,7 +887,7 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
     currentQtyY += 3.8;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    const grossStr = `${Number(packing.totalGrossWtKg).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} KGS`;
+    const grossStr = formatKgs(packing.totalGrossWtKg);
     safeText(doc, grossStr, colTbl4 + 1.5, currentQtyY);
     currentQtyY += 6.5;
   }
@@ -899,7 +899,7 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
     currentQtyY += 3.8;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    const netStr = `${Number(packing.totalNetWtKg).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} KGS`;
+    const netStr = formatKgs(packing.totalNetWtKg);
     safeText(doc, netStr, colTbl4 + 1.5, currentQtyY);
   }
 
@@ -978,8 +978,8 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
     const sealLines = doc.splitTextToSize(r.containerSealNo || '', pColW4 - 3);
     safeText(doc, sealLines, pX3 + 1.5, pRowY);
 
-    safeText(doc, r.netWtKg != null ? `${Number(r.netWtKg).toFixed(2)} KGS` : '—', pX4 + 1.5, pRowY);
-    safeText(doc, r.grossWtKg != null ? `${Number(r.grossWtKg).toFixed(2)} KGS` : '—', pX5 + 1.5, pRowY);
+    safeText(doc, r.netWtKg != null ? formatKgs(r.netWtKg) : '—', pX4 + 1.5, pRowY);
+    safeText(doc, r.grossWtKg != null ? formatKgs(r.grossWtKg) : '—', pX5 + 1.5, pRowY);
 
     pRowY += Math.max(countLines.length, sealLines.length, 1) * 3.2 + 1.5;
   });
@@ -1097,8 +1097,8 @@ export function generateBillOfLadingPDF(bl: BillOfLadingFinal, bankName?: string
   const bodyStartY = y;
   
   let marksStr = bl.marksAndNos || '';
-  if (bl.totalGrossWtKg && !/GROSS\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL GROSS WT:\n${Number(bl.totalGrossWtKg).toFixed(3)} KGS`;
-  if (bl.totalNetWtKg && !/NET\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL NET WT:\n${Number(bl.totalNetWtKg).toFixed(3)} KGS`;
+  if (bl.totalGrossWtKg && !/GROSS\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL GROSS WT:\n${formatKgs(bl.totalGrossWtKg)}`;
+  if (bl.totalNetWtKg && !/NET\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL NET WT:\n${formatKgs(bl.totalNetWtKg)}`;
   if (bl.containerSealNos && !marksStr.includes(bl.containerSealNos)) marksStr += `\n\nCONTAINER NO/SEAL NO: \n${bl.containerSealNos}`;
   
   const marksLines = doc.splitTextToSize(marksStr, 35);
@@ -1211,8 +1211,8 @@ export function generateCertificateOfOriginPDF(coo: CertificateOfOriginFinal, ba
   const col4X = 152;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  const grossValStr = (coo.grossWeightKg != null && Number(coo.grossWeightKg) > 0) ? `${Number(coo.grossWeightKg).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} KGS` : '';
-  const netValStr = (coo.netWeightKg != null && Number(coo.netWeightKg) > 0) ? `${Number(coo.netWeightKg).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} KGS` : '';
+  const grossValStr = (coo.grossWeightKg != null && Number(coo.grossWeightKg) > 0) ? formatKgs(coo.grossWeightKg) : '';
+  const netValStr = (coo.netWeightKg != null && Number(coo.netWeightKg) > 0) ? formatKgs(coo.netWeightKg) : '';
 
   if (grossValStr) {
     safeText(doc, 'GROSS WT :', col4X, tableStartY);
