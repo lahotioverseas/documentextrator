@@ -1062,13 +1062,29 @@ function formatPartyBlock(party: string, country?: string): string[] {
   return [name + (nameMatch[2] ? ',' : ''), ...formatAddressLines(rest, country)];
 }
 
-/** LC 50 address without the company name, which the extraction sometimes repeats as its first line. */
+/**
+ * LC 50 address without the company name, which the extraction sometimes repeats as its first line,
+ * and without VAT / BIN / TIN numbers it sometimes pulls in from 46A / 47A: the BIN is printed on
+ * its own line from the LC clauses, so leaving it in the address prints it twice.
+ */
 function applicantAddress(lc: Pick<LCDetails, 'applicant'>): string {
   const key = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const name = key(lc.applicant?.name || '');
-  const lines = (lc.applicant?.address || '').split('\n');
+  const lines = (lc.applicant?.address || '').split('\n')
+    .map(l => l.replace(/[,;\s]*(?:VAT\s*REG|\(?\s*BIN\b|\bTIN\b).*$/i, '').trim())
+    .filter(Boolean);
   while (name && lines.length && key(lines[0]) === name) lines.shift();
   return lines.join('\n');
+}
+
+/**
+ * SWIFT field 59 sometimes runs the name into the address ("LAHOTI OVERSEAS LIMITED307,"):
+ * keep the name up to its company suffix.
+ */
+function beneficiaryNameOnly(raw: string): string {
+  const name = raw.replace(/\.\s*$/, '').trim();
+  const m = name.match(/^(.*?\b(?:LIMITED|LTD\.?|PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LLP|INC\.?|CORPORATION|CORP\.?|COMPANY|CO\.))(?=\s*[\d,]|$)/i);
+  return (m ? m[1] : name).replace(/\.\s*$/, '').trim();
 }
 
 function applicantBlockLines(lc: LCDetails, bin: string, country: string): string[] {
@@ -1240,7 +1256,7 @@ export function generateFinalDocumentSet(
   const currency = draftData.currency || lc.currency || 'USD';
 
   // Name as in LC 59; Lahoti's own standard address block (UCP 600 art. 14(j) allows a different layout).
-  const beneficiaryName = (lc.beneficiary?.name || draftData.exporter?.name || '').replace(/\.\s*$/, '');
+  const beneficiaryName = beneficiaryNameOnly(lc.beneficiary?.name || draftData.exporter?.name || '');
   const exporter = mergeExporter({
     ...draftData.exporter,
     name: beneficiaryName,

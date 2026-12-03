@@ -160,6 +160,18 @@ truthy('ledger: NE 30/1 above its own balance is refused even though the LC tota
 const ok = checkShipmentAgainstLC(lc, entry.shipments, { invoiceNo: 'LOL/0102/26-27', quantity: 45000, amount: 121500, items: [{ lcItemIndex: 0, quantity: 45000, amount: 121500 }] });
 eq('ledger: NE 28/1 shipment within its balance passes', ok.errors.filter(e => /exceeds/.test(e)).join(' '), '');
 
+// LC as extracted on the live site: 59 name run into the address, 47A.11 BIN pulled into the 50 address
+const liveLc = {
+  ...lc,
+  beneficiary: { ...lc.beneficiary, name: 'LAHOTI OVERSEAS LIMITED307,' },
+  applicant: { ...lc.applicant, address: `${lc.applicant.address}\nVAT REGISTRATION NO(BIN) OF L/C APPLICANT 000495263-0403.` }
+};
+const liveDocs = generateFinalDocumentSet(exportDataFromPreShipment(preShipment, liveLc, contract), liveLc, [], undefined, shipment);
+eq('live LC: exporter name without the address number', liveDocs.commercialInvoice.exporter.name, docs.commercialInvoice.exporter.name);
+eq('live LC: invoice buyer block unchanged (BIN once)', liveDocs.commercialInvoice.buyerIfOtherThanConsignee, docs.commercialInvoice.buyerIfOtherThanConsignee);
+eq('live LC: B/L notify unchanged', liveDocs.billOfLading.notifyParty1, docs.billOfLading.notifyParty1);
+eq('live LC: COO consignee unchanged', liveDocs.certificateOfOrigin.consignee, docs.certificateOfOrigin.consignee);
+
 console.log(`\nLOL/0087 (two-product LC): ${passed} checks passed, ${failures.length} failed\n`);
 failures.forEach(f => console.log(`FAIL ${f}\n`));
 process.exit(failures.length ? 1 : 0);

@@ -46,11 +46,13 @@ TAG MAPPING:
 - :50: Applicant Name and Address:
   * Extract the COMPLETE verbatim multi-line Applicant Name and Address.
   * In 'applicant.name', put the full company name.
-  * In 'applicant.address', put the COMPLETE multi-line address including factory/office, street, area, postal code, city, country, and any tax/VAT/BIN/TIN registration numbers (e.g., VAT REGISTRATION NO. (BIN): 000495263-0403). DO NOT omit or truncate any lines.
+  * In 'applicant.address', put the COMPLETE multi-line address printed under field 50 (factory/office, street, area, postal code, city, country), without the company name. DO NOT omit or truncate any lines.
+  * Tax numbers go in 'applicant.bin' / 'applicant.tin' / 'applicant.vat', never in the address. Do not copy text from other fields (e.g. a 47A "VAT REGISTRATION NO(BIN) OF L/C APPLICANT ..." clause) into the address.
   * In 'applicant.country', put the country.
   * In 'applicant.bin', put the BIN number / VAT Registration Number if present.
 - IRN Number: Extract IRN NO. / Invoice Reference Number / e-Invoice IRN if present in LC text, bank advice, or clauses into 'irnNumber'.
-- :59: Beneficiary Name and Address: Full company name and full multi-line address.
+- :59: Beneficiary Name and Address: Full company name and full multi-line address. SWIFT sometimes runs them together
+  ("LAHOTI OVERSEAS LIMITED307, ARUN CHAMBER"): split them, name = "LAHOTI OVERSEAS LIMITED", address starts "307, ARUN CHAMBER".
 - :32B: Currency Code & Amount
 - :39A: Percentage Credit Amount Tolerance (positive and negative tolerance)
 - :41D: Available With ... By
