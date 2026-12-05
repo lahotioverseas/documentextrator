@@ -559,7 +559,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                 <div className="grid grid-cols-2 divide-x divide-slate-400">
                   {/* Left Half: Shipper / Exporter */}
                   <div className="p-3 space-y-1 min-w-0">
-                    <span className="text-[10px] font-bold uppercase text-slate-500 block">Shipper / Exporter:</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">Exporter:</span>
                     <InlineEditable
                       as="p"
                       value={docs.commercialInvoice.exporter.name}
@@ -573,30 +573,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       onSave={(v) => updateInvoiceNested('exporter', 'address', v)}
                       className="text-[11px] text-slate-700 whitespace-pre-line leading-tight break-words [overflow-wrap:anywhere] block"
                     />
-                    <div className="text-[10px] text-slate-600 flex items-center gap-1 flex-wrap mt-1">
-                      <span>TEL:</span>
-                      <InlineEditable
-                        value={docs.commercialInvoice.exporter.tel}
-                        onSave={(v) => updateInvoiceNested('exporter', 'tel', v)}
-                        placeholder="Telephone"
-                      />
-                    </div>
-                    <div className="text-[10px] text-slate-600 flex items-center gap-1 flex-wrap">
-                      <span>CIN:</span>
-                      <InlineEditable
-                        value={docs.commercialInvoice.exporter.cin}
-                        onSave={(v) => updateInvoiceNested('exporter', 'cin', v)}
-                        placeholder="CIN Number"
-                      />
-                    </div>
-                    <div className="text-[10px] font-bold text-blue-900 flex items-center gap-1 flex-wrap">
-                      <span>REX NO:</span>
-                      <InlineEditable
-                        value={docs.commercialInvoice.rexNumber}
-                        onSave={(v) => updateInvoice('rexNumber', v)}
-                        placeholder="REX Number"
-                      />
-                    </div>
+                    {/* The final invoice's exporter box is name + LC 59 address only (TEL / CIN / REX are not printed there) */}
                   </div>
 
                   {/* Right Half: Stacking 3 distinct cells with horizontal dividers */}
@@ -1065,7 +1042,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                 <div className="grid grid-cols-2 divide-x divide-slate-400">
                   {/* Left Half: Shipper / Exporter */}
                   <div className="p-3 space-y-1 min-w-0">
-                    <span className="text-[10px] font-bold uppercase text-slate-500 block">Shipper / Exporter:</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">Exporter:</span>
                     <InlineEditable
                       as="p"
                       value={docs.packingList.exporter.name || ''}
@@ -1630,7 +1607,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                         className="text-slate-900 whitespace-pre-line leading-relaxed block"
                       />
                     </div>
-                    {docs.billOfLading.totalGrossWtKg && (
+                    {docs.billOfLading.totalGrossWtKg && !/GROSS\s+WT/i.test(docs.billOfLading.marksAndNos || '') && (
                       <div className="pt-2 border-t border-slate-100">
                         <span className="text-slate-500 text-[10px] font-bold block uppercase">TOTAL GROSS WT:</span>
                         <p className="font-mono font-bold text-slate-900">
@@ -1638,7 +1615,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                         </p>
                       </div>
                     )}
-                    {docs.billOfLading.totalNetWtKg && (
+                    {docs.billOfLading.totalNetWtKg && !/NET\s+WT/i.test(docs.billOfLading.marksAndNos || '') && (
                       <div className="pt-1">
                         <span className="text-slate-500 text-[10px] font-bold block uppercase">TOTAL NET WT:</span>
                         <p className="font-mono font-bold text-slate-900">
@@ -1716,24 +1693,6 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   <span className="px-2.5 py-1 bg-slate-100 text-slate-800 border border-slate-300 rounded font-bold text-[11px] uppercase">
                     Certificate of Origin
                   </span>
-                  <div className="text-[11px] text-slate-500 font-mono">
-                    <div className="flex flex-col items-end">
-                      <InlineEditable
-                        as="strong"
-                        value={docs.certificateOfOrigin.invoiceNo}
-                        onSave={(v) => updateCOO('invoiceNo', v)}
-                        placeholder="Invoice No"
-                      />
-                      <div className="text-[10px] flex items-center gap-1">
-                        <span>Dt</span>
-                        <InlineEditable
-                          value={docs.certificateOfOrigin.invoiceDate}
-                          onSave={(v) => updateCOO('invoiceDate', v)}
-                          placeholder="DD/MM/YYYY"
-                        />
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -1810,16 +1769,14 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   />
                 </div>
 
-                {/* Column 3: Origin & Weights */}
-                <div className="w-full md:w-44 shrink-0 min-w-0 space-y-3 md:pl-3 md:border-l border-slate-200">
-                  <div>
-                    <InlineEditable
-                      as="span"
-                      value={docs.certificateOfOrigin.countryOfOrigin || 'INDIA'}
-                      onSave={(v) => updateCOO('countryOfOrigin', v)}
-                      className="text-[10px] font-bold uppercase text-slate-900 block"
-                    />
-                  </div>
+                {/* Column 3: Origin & Weights | Column 4: invoice no. (GROSS WT row) and date (NET WT row), as printed */}
+                <div className="w-full md:w-72 shrink-0 min-w-0 md:pl-3 md:border-l border-slate-200 grid grid-cols-[1fr_auto] gap-x-3 gap-y-3 items-start">
+                  <InlineEditable
+                    as="span"
+                    value={docs.certificateOfOrigin.countryOfOrigin || 'INDIA'}
+                    onSave={(v) => updateCOO('countryOfOrigin', v)}
+                    className="text-[10px] font-bold uppercase text-slate-900 block col-span-2"
+                  />
 
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold uppercase text-slate-700 block">GROSS WT :</span>
@@ -1832,6 +1789,13 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       <span>KGS</span>
                     </div>
                   </div>
+                  <InlineEditable
+                    as="span"
+                    value={docs.certificateOfOrigin.invoiceNo}
+                    onSave={(v) => updateCOO('invoiceNo', v)}
+                    placeholder="Invoice No"
+                    className="text-[10px] font-mono text-slate-900 text-right block"
+                  />
 
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold uppercase text-slate-700 block">NET WT :</span>
@@ -1844,6 +1808,14 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       <span>KGS</span>
                     </div>
                   </div>
+                  <div className="text-[10px] font-mono text-slate-900 flex items-center justify-end gap-1">
+                    <span>Dt</span>
+                    <InlineEditable
+                      value={docs.certificateOfOrigin.invoiceDate}
+                      onSave={(v) => updateCOO('invoiceDate', v)}
+                      placeholder="DD-MM-YYYY"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1851,7 +1823,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
               <div className="pt-4 space-y-6">
                 <div className="text-right">
                   <p className="font-bold text-slate-900 text-xs uppercase">
-                    {docs.certificateOfOrigin.portOfDischarge} BY SEA
+                    {(docs.certificateOfOrigin.portOfDischarge || '').split(',').map(t => t.trim()).filter(Boolean).pop()?.replace(/[.\s]+$/, '')}
                   </p>
                 </div>
 
@@ -2427,26 +2399,20 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
 
                     {/* Master Footnote Reference (Underlined headers, no box) */}
                     {cert.footnoteDetails && (
-                      <div className="space-y-1 text-xs font-bold text-slate-900 pt-2">
-                        {cert.footnoteDetails.split('\n').filter(Boolean).map((line, lIdx) => {
-                          const trimmed = line.trim();
-                          const isUnderlined = trimmed.startsWith('INVOICE NO.') || trimmed.startsWith('LETTER OF CREDIT NO.');
-                          return (
-                            <p key={lIdx} className={isUnderlined ? 'underline' : ''}>
-                              {trimmed}
-                            </p>
-                          );
-                        })}
-                        <div className="pt-1">
-                          <span className="text-[10px] text-slate-400 uppercase font-normal block">Edit Reference Details:</span>
-                          <InlineEditable
-                            as="div"
-                            multiline
-                            value={cert.footnoteDetails}
-                            onSave={(v) => updateBeneficiaryCert(cert.id, 'footnoteDetails', v)}
-                            className="text-xs font-bold text-slate-900 whitespace-pre-line block"
-                          />
-                        </div>
+                      <div className="text-xs font-bold text-slate-900 pt-2">
+                        {/* Printed once, as on the PDF; double-click to edit the block */}
+                        <InlineEditable
+                          as="div"
+                          multiline
+                          value={cert.footnoteDetails}
+                          onSave={(v) => updateBeneficiaryCert(cert.id, 'footnoteDetails', v)}
+                          className="text-xs font-bold text-slate-900 block space-y-1"
+                          render={(text) => text.split('\n').filter(l => l.trim()).map((line, lIdx) => {
+                            const trimmed = line.trim();
+                            const isUnderlined = /^(?:INVOICE\s+NO\.|L\/C\s+NO\.|LETTER\s+OF\s+CREDIT\s+NO\.|DOCUMENTARY\s+CREDIT\s+NUMBER)/i.test(trimmed);
+                            return <p key={lIdx} className={isUnderlined ? 'underline' : 'font-normal'}>{trimmed}</p>;
+                          })}
+                        />
                       </div>
                     )}
 

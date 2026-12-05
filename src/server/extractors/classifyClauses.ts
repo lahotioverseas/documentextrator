@@ -1,6 +1,6 @@
 // Classify LC 46A / 47A clauses
 import { Type, ThinkingLevel } from '@google/genai';
-import { callGeminiWithFallback } from '../gemini/client';
+import { callGeminiWithFallback, CANDIDATE_MODELS } from '../gemini/client';
 import { cleanAndParseJSON, sanitizeAIOutput } from '../gemini/json';
 
 export async function classifyClauses(body: any) {
@@ -15,13 +15,15 @@ For each clause:
    - 'special_instruction': buyer-specific labels, courier tracking, email notifications, or inspection protocols.
    - 'discrepancy_rule': discrepancy rejection policies, waiver terms, or deduction fees.
 2. 'appliesToDocument': array containing one or more of: ['invoice', 'packing_list', 'bill_of_lading', 'certificate_of_origin', 'bill_of_exchange', 'beneficiary_certificate', 'all'].
-3. 'instructionSummary': concise, crystal-clear explanation of what must be done or complied with.
+3. 'instructionSummary': one short sentence (max 25 words) on what must be done or complied with.
 4. 'isAutoAppliable': boolean (true if the text/declaration can be automatically baked into the generated export documents, e.g. invoice declarations, packing list quotes, B/L notify parties, REX statement; false if it requires physical external compliance like sending couriers or bank schedules).
 5. 'type': 'bake_in_instruction' (if text needs to be printed onto documents) OR 'compliance_rule' (if it is a verification/timing rule).
 6. 'targetField': suggested field or section in the target document (e.g. 'invoice.declarationText', 'packingList.shipperDeclaration', 'billOfLading.notifyParty2', 'invoice.rexNumber').
 
+Return one object per clause with its 'id'; do NOT repeat the clause text.
+
 Clauses to classify:
-${JSON.stringify(clauses, null, 2)}`;
+${JSON.stringify(clauses)}`;
 
   const response = await callGeminiWithFallback({
     contents: prompt,
@@ -37,7 +39,6 @@ ${JSON.stringify(clauses, null, 2)}`;
             id: { type: Type.STRING },
             field: { type: Type.STRING },
             clauseNumber: { type: Type.NUMBER },
-            verbatimText: { type: Type.STRING },
             category: {
               type: Type.STRING,
               enum: ['document_requirement', 'declaration', 'shipping_rule', 'banking_condition', 'special_instruction', 'discrepancy_rule']
@@ -47,15 +48,18 @@ ${JSON.stringify(clauses, null, 2)}`;
               items: { type: Type.STRING }
             },
             instructionSummary: { type: Type.STRING },
-            plainEnglishSummary: { type: Type.STRING },
             isAutoAppliable: { type: Type.BOOLEAN },
             type: { type: Type.STRING, enum: ['bake_in_instruction', 'compliance_rule'] },
             targetField: { type: Type.STRING }
           },
-          required: ['id', 'field', 'clauseNumber', 'verbatimText', 'category', 'appliesToDocument', 'instructionSummary', 'isAutoAppliable', 'type']
+          required: ['id', 'field', 'clauseNumber', 'category', 'appliesToDocument', 'instructionSummary', 'isAutoAppliable', 'type']
         }
       }
     }
+  }, {
+    // A light labelling task (the documents are built from the verbatim clauses): the fast lite model
+    // first, keeping the main model's daily quota for LC / invoice extraction
+    models: ['gemini-3.1-flash-lite', ...CANDIDATE_MODELS.filter(m => m !== 'gemini-3.1-flash-lite')]
   });
 
   return sanitizeAIOutput(cleanAndParseJSON(response.text));

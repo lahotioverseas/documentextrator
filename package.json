@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "tsx tests/lol0138.test.ts && tsx tests/variant.test.ts && tsx tests/lol0087.test.ts"
+    "test": "tsx tests/lol0138.test.ts && tsx tests/variant.test.ts && tsx tests/lol0087.test.ts && tsx tests/dec2026.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

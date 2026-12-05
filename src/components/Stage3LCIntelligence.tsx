@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   LCDetails,
   LCClause,
@@ -10,7 +10,7 @@ import {
 import { convertFileToVisionParts } from '../lib/pdfVisionHelper';
 import { AmendmentDiffModal } from './AmendmentDiffModal';
 import { InlineEditable } from './InlineEditable';
-import { lcGoodsItems } from '../lib/documentGenerators';
+import { lcGoodsItems, deriveTenor } from '../lib/documentGenerators';
 import {
   ShieldAlert,
   Upload,
@@ -66,6 +66,10 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processStatus, setProcessStatus] = useState<string>('');
+  // Clause classification / reconciliation finish in the background after the LC is shown
+  const [backgroundStatus, setBackgroundStatus] = useState<string>('');
+  const lcRef = useRef(lcDetails);
+  useEffect(() => { lcRef.current = lcDetails; }, [lcDetails]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastUploadedLCFile, setLastUploadedLCFile] = useState<File | null>(null);
   const [clauseCategoryFilter, setClauseCategoryFilter] = useState<string>('all');
@@ -113,9 +117,6 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
 
       const rawLC = extractJson.data;
 
-      // 2. Classify raw 46A and 47A clauses
-      setProcessStatus('Classifying 46A/47A clauses by category, document target, and auto-baking rules...');
-
       const allRawClauses = [
         ...(rawLC.raw46AClauses || []).map((c: any, i: number) => ({
           id: `46A.${c.clauseNumber || i + 1}`,
@@ -133,28 +134,11 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
         }))
       ];
 
-      let classifiedClauses: any[] = [];
-      try {
-        const classifyRes = await fetch('/api/classify-clauses', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ clauses: allRawClauses })
-        });
-        const classifyJson = await classifyRes.json();
-        if (classifyJson.data) {
-          classifiedClauses = classifyJson.data;
-        }
-      } catch (classifyErr) {
-        console.warn('Clause classification API warning, using heuristic mapping:', classifyErr);
-      }
-
-      // Merge classifications while preserving exact verbatim text
-      const finalClauses: LCClause[] = allRawClauses.map(raw => {
-        const matched = classifiedClauses.find(c => c.id === raw.id || (c.clauseNumber === raw.clauseNumber && c.field === raw.field));
+      // Clause fields from the AI classification, or a field-based default until it arrives
+      const toClause = (raw: typeof allRawClauses[number], matched?: any): LCClause => {
         const appliesTo = matched?.appliesToDocument || matched?.affectedDocuments || (raw.field === '46A' ? ['invoice', 'packing_list'] : ['all']);
         const summary = matched?.instructionSummary || matched?.plainEnglishSummary || raw.verbatimText.slice(0, 100) + '...';
         const isAuto = matched?.isAutoAppliable !== undefined ? matched.isAutoAppliable : (matched?.type === 'bake_in_instruction' || raw.field === '46A');
-
         return {
           id: raw.id,
           field: raw.field as any,
@@ -171,46 +155,54 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
           targetField: matched?.targetField || (isAuto ? 'invoice.declarationText' : undefined),
           instructionDetail: matched?.instructionDetail || (isAuto ? summary : undefined)
         };
-      });
-
-      const field46AClauses = finalClauses.filter(c => c.field === '46A' || c.id.startsWith('46A'));
-      const field47AClauses = finalClauses.filter(c => c.field === '47A' || c.id.startsWith('47A'));
-
-      const completeLC: LCDetails = {
-        ...rawLC,
-        field46AClauses,
-        field47AClauses
       };
 
+      const finalClauses = allRawClauses.map(raw => toClause(raw));
+      const completeLC: LCDetails = {
+        ...rawLC,
+        field46AClauses: finalClauses.filter(c => c.field === '46A' || c.id.startsWith('46A')),
+        field47AClauses: finalClauses.filter(c => c.field === '47A' || c.id.startsWith('47A'))
+      };
+
+      // Show the LC now: the documents are built from the verbatim clauses, not from the classification
       onSaveLCDetails(completeLC, {
         name: file.name,
         size: `${(file.size / 1024).toFixed(1)} KB`,
         pageCount: pages.length || 1
       });
+      setIsProcessing(false);
+      setProcessStatus('');
 
-      // 3. Reconcile against Stage 1/2 Contract and Pre-Shipment draft
-      if (contractData) {
-        setProcessStatus('Running discrepancy reconciliation between LC, Contract & Draft...');
-        try {
-          const reconRes = await fetch('/api/reconcile-lc', {
+      // 2. In the background: clause categories / summaries and the LC-vs-contract check, side by side
+      setBackgroundStatus(contractData ? 'Classifying clauses and checking the LC against the contract...' : 'Classifying clauses...');
+      const classify = fetch('/api/classify-clauses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clauses: allRawClauses.map(({ id, field, clauseNumber, verbatimText }) => ({ id, field, clauseNumber, verbatimText })) })
+      }).then(r => r.json()).then(j => {
+        const classified: any[] = j.data || [];
+        const current = lcRef.current;
+        // Merge into the LC as it is now (the user may have edited it meanwhile); same LC, same clause text only
+        if (!classified.length || !current || current.lcNumber !== completeLC.lcNumber) return;
+        const merge = (list: LCClause[] = []) => list.map(c => {
+          const raw = allRawClauses.find(r => r.id === c.id);
+          const matched = classified.find(m => m.id === c.id || (m.clauseNumber === c.clauseNumber && m.field === c.field));
+          return raw && matched && raw.verbatimText === c.verbatimText ? toClause(raw, matched) : c;
+        });
+        onSaveLCDetails({ ...current, field46AClauses: merge(current.field46AClauses), field47AClauses: merge(current.field47AClauses) });
+      }).catch(err => console.warn('Clause classification failed; field-based defaults kept:', err));
+
+      const reconcile = contractData
+        ? fetch('/api/reconcile-lc', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contractData,
-              exportDraftData,
-              lcDetails: completeLC
-            })
-          });
+            body: JSON.stringify({ contractData, exportDraftData, lcDetails: completeLC })
+          }).then(r => r.json()).then(j => { if (j.data) onSaveDiscrepancies(j.data); })
+            .catch(err => console.warn('LC reconciliation API warning:', err))
+        : Promise.resolve();
 
-          const reconJson = await reconRes.json();
-          if (reconJson.data) {
-            onSaveDiscrepancies(reconJson.data);
-          }
-        } catch (reconErr) {
-          console.warn('LC reconciliation API warning:', reconErr);
-        }
-      }
-
+      Promise.allSettled([classify, reconcile]).then(() => setBackgroundStatus(''));
+      return;
       setProcessStatus('');
     } catch (err: any) {
       console.error('LC extraction failed:', err);
@@ -478,6 +470,13 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
           </div>
         )}
 
+        {backgroundStatus && !isProcessing && (
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-2 text-slate-600 text-[11px] mb-4">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            <span>{backgroundStatus} The LC is loaded; you can review it and continue meanwhile.</span>
+          </div>
+        )}
+
         {/* If no LC is loaded yet */}
         {!lcDetails && !isProcessing && (
           <div className="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/60">
@@ -686,7 +685,7 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
                   <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">Tenor & Negotiation</span>
                     <span className="font-semibold text-slate-800 block">
-                      <InlineEditable value={lcDetails.tenor || 'At Sight'} onSave={v => handleLCFieldUpdate('tenor', v)} />
+                      <InlineEditable value={deriveTenor(lcDetails, allClauses)} placeholder="Not stated in LC (42C) - double-click to enter" onSave={v => handleLCFieldUpdate('tenor', v)} />
                     </span>
                     <span className="text-[11px] text-slate-500 block">
                       <InlineEditable value={lcDetails.availableBy || 'BY NEGOTIATION'} onSave={v => handleLCFieldUpdate('availableBy', v)} />

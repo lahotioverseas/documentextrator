@@ -11,6 +11,8 @@ interface InlineEditableProps {
   as?: 'span' | 'p' | 'div' | 'h1' | 'h2' | 'h3' | 'td' | 'strong';
   disabled?: boolean;
   hint?: string;
+  /** Custom display of the value (e.g. underlined lines); double-click still edits the raw text. */
+  render?: (value: string) => React.ReactNode;
 }
 
 export const InlineEditable: React.FC<InlineEditableProps> = ({
@@ -23,7 +25,8 @@ export const InlineEditable: React.FC<InlineEditableProps> = ({
   placeholder = 'Double-click to edit...',
   as: Component = 'span',
   disabled = false,
-  hint = 'Double-click to edit'
+  hint = 'Double-click to edit',
+  render
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [currentVal, setCurrentVal] = useState<string>(value == null ? '' : String(value));
@@ -109,7 +112,7 @@ export const InlineEditable: React.FC<InlineEditableProps> = ({
   const displayText = value == null || String(value).trim() === '' ? (
     <span className="text-slate-400 italic text-[11px]">{placeholder}</span>
   ) : (
-    value
+    render ? render(String(value)) : value
   );
 
   return (

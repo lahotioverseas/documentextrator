@@ -309,12 +309,21 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   doc.setFont('helvetica', 'bold');
   safeText(doc, 'Port of Discharge', margin + 2, leftSubY + 25.5);
   doc.setFont('helvetica', 'normal');
-  safeText(doc, invoice.portOfDischarge, margin + 2, leftSubY + 29.5);
+  // a long port name is set smaller so it stays inside its 46 mm cell
+  const fitCell = (text: string, x: number, yy: number) => {
+    const cellW = contentWidth / 4 - 3;
+    let size = 7;
+    doc.setFontSize(size);
+    while (size > 5 && doc.getTextWidth(text || '') > cellW) doc.setFontSize(size -= 0.25);
+    safeText(doc, size > 5 ? text : doc.splitTextToSize(text || '', cellW), x, yy);
+    doc.setFontSize(7);
+  };
+  fitCell(invoice.portOfDischarge, margin + 2, leftSubY + 29.5);
 
   doc.setFont('helvetica', 'bold');
   safeText(doc, 'Final Destination', colLeftMid + 2, leftSubY + 25.5);
   doc.setFont('helvetica', 'normal');
-  safeText(doc, invoice.finalDestination, colLeftMid + 2, leftSubY + 29.5);
+  fitCell(invoice.finalDestination, colLeftMid + 2, leftSubY + 29.5);
 
   // Right Side transport / country / terms stack (matching Screenshot 2)
   const colRightMid = colMid + contentWidth / 4;
@@ -386,16 +395,25 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
 
   y += rowHeaderH;
 
-  // Calculate dynamic table body height based on line items to prevent clipping
-  let calculatedTableBodyH = 10;
-  invoice.lineItems.forEach((item) => {
-    const marksLines = doc.splitTextToSize(item.marksAndNos || '', 32);
-    const pkgLines = doc.splitTextToSize(item.noAndKindOfPkg || '', 20);
-    const descLines = splitInvoiceDescription(doc, item.description || '');
-    const maxLineCount = Math.max(marksLines.length, pkgLines.length, descLines.length, 1);
-    calculatedTableBodyH += maxLineCount * 3.2 + 4;
-  });
-  const tableBodyH = Math.max(calculatedTableBodyH, 45);
+  // Table body height from its lines. The invoice is one page: when the LC's mandated texts make the
+  // description long, the body text is set smaller so totals, declaration and signatory stay on the page.
+  // The declaration box gives up its blank space first (when it has no extra declarations to carry).
+  let declH = 45;
+  const roomForBody = () => 297 - 8 - y - (10 + (invoice.showExchangeRate ? 26 : 14) + declH);
+  const bodyLineCount = () => invoice.lineItems.reduce((acc, item) => acc + Math.max(
+    doc.splitTextToSize(item.marksAndNos || '', 32).length,
+    doc.splitTextToSize(item.noAndKindOfPkg || '', 20).length,
+    splitInvoiceDescription(doc, item.description || '', bodyFont < 6.2).length, 3), 0);
+  let bodyFont = 6.2;
+  doc.setFontSize(bodyFont);
+  let pitch = 3.2;
+  while (bodyFont > 4.2 && 10 + (bodyLineCount() + 2) * pitch + invoice.lineItems.length * 4 > roomForBody()) {
+    if (declH > 30 && !invoice.additionalDeclarations?.length) { declH = 30; continue; }
+    bodyFont -= 0.2;
+    pitch = bodyFont * 0.516;
+    doc.setFontSize(bodyFont);
+  }
+  const tableBodyH = Math.min(Math.max(10 + (bodyLineCount() + 2) * pitch + invoice.lineItems.length * 4, 45), Math.max(roomForBody(), 45));
 
   // Table body box
   doc.rect(margin, y, contentWidth, tableBodyH);
@@ -416,12 +434,13 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   let curY = y + 4;
   invoice.lineItems.forEach((item) => {
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.2);
+    doc.setFontSize(bodyFont);
+    doc.setLineHeightFactor(pitch / (bodyFont * 0.3528));
     doc.setTextColor(15, 23, 42);
 
     const marksLines = doc.splitTextToSize(item.marksAndNos || '', 32);
     const pkgLines = doc.splitTextToSize(item.noAndKindOfPkg || '', 20);
-    const descLines = splitInvoiceDescription(doc, item.description || '');
+    const descLines = splitInvoiceDescription(doc, item.description || '', bodyFont < 6.2);
 
     safeText(doc, marksLines, margin + 2, curY);
 
@@ -441,7 +460,7 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
     doc.setFontSize(5.5);
     safeText(doc, item.uom || '', margin + 148, curY + 3.2, { align: 'right' });
 
-    doc.setFontSize(6.2);
+    doc.setFontSize(bodyFont);
     doc.setFont('helvetica', 'bold');
     safeText(doc, rateVal.toFixed(2), margin + 164, curY, { align: 'right' });
     doc.setFont('helvetica', 'normal');
@@ -452,8 +471,9 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
     doc.setFont('helvetica', 'bold');
     safeText(doc, amountVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), margin + contentWidth - 2, curY, { align: 'right' });
 
-    curY += Math.max(marksLines.length, pkgLines.length, descLines.length, 3) * 3.2 + 4;
+    curY += Math.max(marksLines.length, pkgLines.length, descLines.length, 3) * pitch + 4;
   });
+  doc.setLineHeightFactor(1.15);
 
   y += tableBodyH;
 
@@ -543,7 +563,6 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   y += wordsH;
 
   // Declarations & Signatory Block
-  const declH = 45;
   doc.rect(margin, y, contentWidth, declH);
   doc.line(colMid + 10, y, colMid + 10, y + declH);
 
@@ -597,10 +616,15 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   const sigX = colMid + 14;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  safeText(doc, invoice.exporter.name ? `For ${invoice.exporter.name}` : '', sigX, y + 5);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  safeText(doc, '(Authorised Signatory)', sigX, y + declH - 5);
+  safeText(doc, 'Signature and Date', colMid + 12, y + 4);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  safeText(doc, invoice.exporter.name ? `For ${invoice.exporter.name}` : '', margin + contentWidth - 3, y + 9, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  safeText(doc, 'Authorised Signatory', margin + contentWidth - 3, y + declH - 4, { align: 'right' });
 
   return doc;
 }
@@ -617,10 +641,10 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(0, 0, 0);
-  safeText(doc, 'PACKING LIST', 105, y + 2, { align: 'center' });
+  safeText(doc, packing.docHeading || 'PACKING LIST', 105, y + 2, { align: 'center' });
 
   doc.setFontSize(11);
-  safeText(doc, 'COPY', pageWidth - margin, y + 2, { align: 'right' });
+  safeText(doc, packing.copyLabel ?? 'COPY', pageWidth - margin, y + 2, { align: 'right' });
   y += 6;
 
   doc.setDrawColor(0, 0, 0);
@@ -803,12 +827,12 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   doc.setFontSize(7);
   safeText(doc, 'Port of Discharge', colX1 + 1.5, r3Y3 + 3);
   doc.setFont('helvetica', 'bold');
-  safeText(doc, packing.portOfDischarge || '', colX1 + 1.5, r3Y3 + 7);
+  safeText(doc, doc.splitTextToSize(packing.portOfDischarge || '', colX2 - colX1 - 3).slice(0, 2), colX1 + 1.5, r3Y3 + 6.5);
 
   doc.setFont('helvetica', 'normal');
   safeText(doc, 'Final Destination', colX2 + 1.5, r3Y3 + 3);
   doc.setFont('helvetica', 'bold');
-  safeText(doc, packing.finalDestination || '', colX2 + 1.5, r3Y3 + 7);
+  safeText(doc, doc.splitTextToSize(packing.finalDestination || '', colX3 - colX2 - 3).slice(0, 2), colX2 + 1.5, r3Y3 + 6.5);
 
   y += box3H;
 
@@ -861,8 +885,8 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   const marksLines = doc.splitTextToSize(marksText, 22);
   safeText(doc, marksLines, colTbl1 + 1.5, bodyY);
 
-  if (packing.containerNo || packing.packingRows[0]?.containerSealNo) {
-    const contVal = packing.containerNo || packing.packingRows[0]?.containerSealNo;
+  const contVal = packing.containerNo || packing.packingRows[0]?.containerSealNo || '';
+  if (contVal && !contVal.split(/\s*\/\s*/).every(p => marksText.includes(p))) {
     const contLines = doc.splitTextToSize(`CONT/SEAL:\n${contVal}`, 22);
     safeText(doc, contLines, colTbl1 + 1.5, bodyY + marksLines.length * 3.2 + 2);
   }
@@ -918,11 +942,11 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   const pakingRowH = 16;
   const pakingSectionH = pakingHeaderH + pakingRowH;
 
-  if (packing.packingRows.length > 1) {
+  if (packing.showPackingDetails ?? packing.packingRows.length > 1) {
   // "PAKING DETAILS" Title Label Bar (verbatim as per scan)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  safeText(doc, 'PAKING DETAILS', margin + 1.5, y + 4.5);
+  safeText(doc, 'PACKING DETAILS', margin + 1.5, y + 4.5);
   y += 6;
 
   // 6 Columns for PAKING DETAILS
@@ -958,7 +982,7 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   safeText(doc, 'LOT NO', pX0 + 1.5, y + 4);
   safeText(doc, 'COUNT', pX1 + 1.5, y + 4);
   safeText(doc, 'NO OF UNIT', pX2 + 1.5, y + 4);
-  safeText(doc, 'CONTAINER NO/SEAL NOS.', pX3 + 1.5, y + 4);
+  safeText(doc, 'CONTAINER NO/SEAL NO :', pX3 + 1.5, y + 4);
   safeText(doc, 'NET WT/UNIT', pX4 + 1.5, y + 4);
   safeText(doc, 'GROSS WT/UNIT', pX5 + 1.5, y + 4);
 
@@ -968,18 +992,18 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.5);
 
-    safeText(doc, r.lotNo || '1', pX0 + 1.5, pRowY);
+    safeText(doc, r.lotNo || '', pX0 + 1.5, pRowY);
 
     const countLines = doc.splitTextToSize(r.count || '', pColW2 - 3);
     safeText(doc, countLines, pX1 + 1.5, pRowY);
 
     safeText(doc, r.noOfUnits || '', pX2 + 1.5, pRowY);
 
-    const sealLines = doc.splitTextToSize(r.containerSealNo || '', pColW4 - 3);
+    const sealLines = (r.containerSealNo || '').split(/\s*\/\s*/).flatMap(p => doc.splitTextToSize(p, pColW4 - 3));
     safeText(doc, sealLines, pX3 + 1.5, pRowY);
 
-    safeText(doc, r.netWtKg != null ? formatKgs(r.netWtKg) : '—', pX4 + 1.5, pRowY);
-    safeText(doc, r.grossWtKg != null ? formatKgs(r.grossWtKg) : '—', pX5 + 1.5, pRowY);
+    safeText(doc, r.netWtKg != null ? `${r.netWtKg.toFixed(2)} KGS` : '—', pX4 + 1.5, pRowY);
+    safeText(doc, r.grossWtKg != null ? `${r.grossWtKg.toFixed(2)} KGS` : '—', pX5 + 1.5, pRowY);
 
     pRowY += Math.max(countLines.length, sealLines.length, 1) * 3.2 + 1.5;
   });
@@ -1224,20 +1248,20 @@ export function generateCertificateOfOriginPDF(coo: CertificateOfOriginFinal, ba
     safeText(doc, netValStr, col4X, tableStartY + 14.8);
   }
 
-  // Column 5: Invoice No & Date (Top Right of table area)
+  // Column 5, right of the weights: invoice no. level with GROSS WT, its date level with NET WT
   const rightX = pageWidth - margin;
-  if (coo.invoiceNo) {
+  if (coo.invoiceNo || coo.invoiceDate) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    safeText(doc, coo.invoiceNo, rightX, tableStartY, { align: 'right' });
-    safeText(doc, `Dt  ${coo.invoiceDate || ''}`, rightX, tableStartY + 4, { align: 'right' });
+    if (coo.invoiceNo) safeText(doc, coo.invoiceNo, rightX, tableStartY, { align: 'right' });
+    if (coo.invoiceDate) safeText(doc, `Dt  ${coo.invoiceDate}`, rightX, tableStartY + 11, { align: 'right' });
   }
 
   // 5. Bottom Section
   const podY = 238;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  const podText = `${(coo.portOfDischarge || '').toUpperCase()}${isRoad ? ' BY ROAD' : ' BY SEA'}`;
+  const podText = (coo.portOfDischarge || '').toUpperCase().split(',').map(t => t.trim()).filter(Boolean).pop()?.replace(/[.\s]+$/, '') || '';
   safeText(doc, podText, 145, podY);
 
   // Signature block
@@ -1253,8 +1277,27 @@ export function generateCertificateOfOriginPDF(coo: CertificateOfOriginFinal, ba
  * Invoice description column (70 mm): the description already comes broken into Lahoti's
  * 55-character lines, which fit; anything longer (typed in by hand) is wrapped to the column.
  */
-function splitInvoiceDescription(doc: jsPDF, text: string): string[] {
-  return text.split('\n').flatMap(line => (line ? doc.splitTextToSize(line, 69) : ['']));
+function splitInvoiceDescription(doc: jsPDF, text: string, reflow = false): string[] {
+  let lines = text.split('\n');
+  if (reflow) {
+    // At a smaller size a 55-character line no longer fills the column: join the hard-wrapped
+    // continuations back up, keeping list items (A), 1), +) and lines ending a sentence as their own lines.
+    const merged: string[] = [];
+    lines.forEach((line, i) => {
+      const prev = i > 0 ? lines[i - 1].trim() : '';
+      const continues = merged.length > 0 && line.trim() !== '' && prev.length >= 40 && !/[.:]$/.test(prev)
+        && !/^\s*(?:[A-Z]|\d{1,2})\)\s|^\s*[+\-]\s/.test(line)
+        // "TOTAL CFR VALUE OF THE GOODS: USD 71850.24" / "PORT OF LOADING: ..." stay separate lines
+        && !(/:\s*[A-Z]{3}\s*[\d,.]+$/.test(prev) || /^[A-Z][A-Z .()/&-]{2,40}:\s/.test(line.trim()));
+      // "B) APPLICANTS BIN (BUSINESS IDENTIFICATION NUMBER):" + "000368453-0103" -> one line
+      const valueAfterLabel = merged.length > 0 && /:$/.test(prev) && line.trim() !== ''
+        && !line.includes(':') && line.trim().length <= 45 && !/^\s*(?:[A-Z]|\d{1,2})\)\s/.test(line);
+      if (continues || valueAfterLabel) merged[merged.length - 1] += ' ' + line.trim();
+      else merged.push(line);
+    });
+    lines = merged;
+  }
+  return lines.flatMap(line => (line ? doc.splitTextToSize(line, 69) : ['']));
 }
 
 // 5. Bills of Exchange PDF (First & Second of Exchange matching exact layout)
@@ -1460,7 +1503,7 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
     doc.setFontSize(7.5);
     safeText(doc, `From: ${cert.emailDetails?.from || cert.exporter?.email || cert.exporter?.name || ''}`, margin, y);
     y += 4;
-    safeText(doc, `Sent: ${cert.emailDetails?.sent || (cert.docHeaderDate ? cert.docHeaderDate + ' 16.36 P.M.' : '')}`, margin, y);
+    safeText(doc, `Sent: ${cert.emailDetails?.sent || cert.docHeaderDate || ''}`, margin, y);
     y += 4;
     safeText(doc, `To: ${cert.emailDetails?.to || cert.applicantEmail || ''}`, margin, y);
     y += 4;
@@ -1535,7 +1578,7 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
         
-        if (trimmed.startsWith('INVOICE NO.') || trimmed.startsWith('LETTER OF CREDIT NO.')) {
+        if (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) {
           safeText(doc, trimmed, margin, y);
           const tW = doc.getTextWidth(trimmed);
           doc.setLineWidth(0.25);
@@ -1554,7 +1597,7 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
     y = Math.max(y, 245);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
-    safeText(doc, 'Best Regards', margin, y);
+    safeText(doc, cert.signatoryName ? 'Regards,' : 'Best Regards', margin, y);
     y += 4;
     safeText(doc, cert.signatoryName || '', margin, y);
     y += 3.5;
@@ -1617,31 +1660,43 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.5);
-      if (cert.insuranceCoverNote) {
-        const insText = `INSURANCE COVER NOTE NO. ${cert.insuranceCoverNote}${cert.insuranceCoverNoteDate ? ' DTD: ' + cert.insuranceCoverNoteDate : ''}`;
-        safeText(doc, insText, margin, y);
-        const insW = doc.getTextWidth(insText);
-        doc.setLineWidth(0.25);
-        doc.line(margin, y + 0.8, margin + insW, y + 0.8);
-        y += 4;
-      }
-      const lcRefText = `L/C NO. ${cert.lcNumber} ${cert.lcDate ? 'DATE ' + cert.lcDate : ''}`.trim();
-      safeText(doc, lcRefText, margin, y);
-      const lcW = doc.getTextWidth(lcRefText);
-      doc.setLineWidth(0.25);
-      doc.line(margin, y + 0.8, margin + lcW, y + 0.8);
-      y += 5;
+      const headingLines = cert.adviceHeading?.length ? cert.adviceHeading : [
+        cert.insuranceCoverNote ? `INSURANCE COVER NOTE NO. ${cert.insuranceCoverNote}${cert.insuranceCoverNoteDate ? ' DTD: ' + cert.insuranceCoverNoteDate : ''}` : '',
+        `L/C NO. ${cert.lcNumber} ${cert.lcDate ? 'DATE ' + cert.lcDate : ''}`.trim()
+      ].filter(Boolean);
+      headingLines.forEach(h => {
+        doc.splitTextToSize(h, 180).forEach((hl: string) => {
+          safeText(doc, hl, margin, y);
+          doc.setLineWidth(0.25);
+          doc.line(margin, y + 0.8, margin + doc.getTextWidth(hl), y + 0.8);
+          y += 4;
+        });
+      });
+      y += 1;
 
+      const intro = (cert.text || 'PLEASE NOTE BELOW DETAILS OF SHIPMENT -').replace(/\s*-$/, ' –');
       doc.setFont('helvetica', 'bold');
-      safeText(doc, 'PLEASE NOTE BELOW DETAILS OF SHIPMENT –', margin, y);
-      y += 4;
-
-      if (cert.goodsNarration) {
+      if (/:$/.test(intro) && cert.goodsNarration) {
+        // "WE HAVE SHIPPED: <goods>" runs on as one paragraph
+        safeText(doc, intro, margin, y);
+        const introW = doc.getTextWidth(intro + ' ');
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7);
-        const gnLines = doc.splitTextToSize(cert.goodsNarration, 180);
-        safeText(doc, gnLines, margin, y);
-        y += gnLines.length * 3.5 + 3;
+        const first = doc.splitTextToSize(cert.goodsNarration, 180 - introW);
+        safeText(doc, first[0], margin + introW, y);
+        const rest = doc.splitTextToSize(first.slice(1).join(' '), 180);
+        if (first.length > 1) safeText(doc, rest, margin, y + 3.5);
+        y += (first.length > 1 ? rest.length + 1 : 1) * 3.5 + 3;
+      } else {
+        safeText(doc, intro, margin, y);
+        y += 4;
+        if (cert.goodsNarration) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7);
+          const gnLines = doc.splitTextToSize(cert.goodsNarration, 180);
+          safeText(doc, gnLines, margin, y);
+          y += gnLines.length * 3.5 + 3;
+        }
       }
 
       if (cert.particulars && cert.particulars.length) {
@@ -1686,7 +1741,7 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
       safeText(doc, bodyLines, margin, y);
       y += bodyLines.length * 4.2 + 4;
 
-      if (cert.postTextInstruction && cert.postTextInstruction.includes('EMAIL COPY')) {
+      if (cert.postTextInstruction && /COPY\s+ENCLOSED/i.test(cert.postTextInstruction)) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
         safeText(doc, cert.postTextInstruction, margin, y);
@@ -1704,7 +1759,7 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
 
-        if (trimmed.startsWith('INVOICE NO.') || trimmed.startsWith('LETTER OF CREDIT NO.')) {
+        if (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) {
           safeText(doc, trimmed, margin, y);
           const tW = doc.getTextWidth(trimmed);
           doc.setLineWidth(0.25);

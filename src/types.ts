@@ -124,6 +124,7 @@ export interface ExportData {
   irnno?: string;
   buyersOrderNo: string;
   buyersOrderDate: string;
+  contractNo?: string; // sale contract no. (picks the right proforma when 45A lists several)
   blNo?: string;
   otherReference?: string;
   consignee: string; // "TO ORDER" or full address
@@ -339,6 +340,8 @@ export interface ShipmentTransportDetails {
   customsEntryDate?: string;
   documentsDate?: string; // date printed on certificates, e.g. "22.06.2026"
   negotiatingBankId?: string;
+  preparedBy?: string; // name signed under e-mail copies, e.g. "KEDAR HARASKAR"
+  emailSentTime?: string; // time the advice e-mails were sent, e.g. "16.20 PM"
 }
 
 /** One shipment (= one commercial invoice) drawn against an LC. */
@@ -396,6 +399,12 @@ export interface LCAmendment {
     impact: string;
   }>;
   patchedClauses?: LCClause[];
+  // MT707 /REPALL/ texts: when present they replace the LC's field outright
+  goodsDescriptionReplacement?: string; // 45B
+  replacesAll46A?: boolean; // 46B /REPALL/: patchedClauses (46A) are the whole new 46A
+  replacesAll47A?: boolean; // 47B /REPALL/
+  tenor?: string; // new 42C
+  drawee?: string; // new 42A
   appliedAt: string;
 }
 
@@ -406,6 +415,7 @@ export interface BankProfile {
   city: string;
   swift?: string;
   accountNo?: string;
+  printAccountOnBoe?: boolean; // "Pay to the order of ... ACCOUNT NO. x" on the bill of exchange
 }
 
 export interface AppliedClauseTrace {
@@ -486,6 +496,9 @@ export interface PackingListFinal {
   totalNetWtKg: number | null;
   totalGrossWtKg: number | null;
   totalCartonsOrPackages?: string;
+  docHeading?: string; // "PACKING LIST" / "DETAILS PACKING LIST"
+  copyLabel?: string; // "COPY" / "ORIGINAL" / ""
+  showPackingDetails?: boolean; // the per-lot "PACKING DETAILS" table
   appliedClauseTraces?: AppliedClauseTrace[];
 }
 
@@ -529,6 +542,7 @@ export interface BillOfLadingFinal {
   ircNo?: string;
   binNo?: string;
   underBond?: boolean; // "THIS L/C IS OPENED UNDER BOND."
+  referencesInDescription?: boolean; // the LC-mandated reference lines are already part of goodsDescription
   cleanOnBoardClause: boolean;
   appliedClauseTraces?: AppliedClauseTrace[];
 }
@@ -610,6 +624,8 @@ export interface BeneficiaryCertFinal {
     subject: string;
   };
   goodsNarration?: string;
+  // Shipment advice: heading lines under the addressees (cover note + L/C no. in the LC's own words)
+  adviceHeading?: string[];
   shipmentParticulars?: {
     vessel: string;
     shipmentDate: string;
@@ -635,6 +651,7 @@ export interface BeneficiaryCertFinal {
 }
 
 export interface FinalDocumentSet {
+  generatorVersion?: string; // DOC_GENERATOR_VERSION the set was built with
   commercialInvoice: CommercialInvoiceFinal;
   packingList: PackingListFinal;
   billOfLading: BillOfLadingFinal;

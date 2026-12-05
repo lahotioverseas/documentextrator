@@ -31,7 +31,8 @@ const bl = docs.billOfLading;
 const boe = docs.billOfExchange;
 const coo = docs.certificateOfOrigin;
 
-const EXPORTER_ADDR = '307, ARUN CHAMBERS,\nTARDEO ROAD,\nMUMBAI-400034, INDIA.';
+// Exporter box = LC field 59 as written (client rule, Dec 2026 feedback), not a fixed company address
+const EXPORTER_ADDR = '307 ARUN CHAMBERS, TARDEO\nROAD, MUMBAI-400034, INDIA.';
 const CONSIGNEE = 'TO THE ORDER OF\nSONALI BANK PLC.,\nLOCAL OFFICE, MOTIJHEEL C/A,\nDHAKA, BANGLADESH.\nBIN NO. 000000063-0002';
 const BUYER = 'SANJANA FABRICS LTD.\nMAHANA, DUPTARA, RUPGONJ,\nNARAYANGONJ, BANGLADESH.\nBIN NO. 000358148-0303';
 const NOTIFY2 = 'SONALI BANK PLC.\nLOCAL OFFICE, 35-44, MOTIJHEEL C/A,\nDHAKA, BANGLADESH.\nBIN-000000063-0002';
@@ -229,7 +230,8 @@ eq('cert[0].footnote', certs[0]?.footnoteDetails, `INVOICE NO. LOL/0138/26-27\nL
 const advice = certs[1];
 eq('shipmentAdvice.recipients', advice?.recipients?.map(r => `${r.address} | ${r.email}`).join(' || '),
   'PROVATI INSURANCE PLC.,\nHATKHOLA BRANCH, ROOM NO:22,\nBHUIYAN MANSION(4TH FLOOR), 6 MOTIJHEEL C/A,\nDHAKA-1000, BANGLADESH. | piclhkb@gmail.com || ' +
-  'SANJANA FABRICS LTD.\nMAHANA, DUPTARA, RUPGONJ,\nNARAYANGONJ, BANGLADESH. | info@asiatic-group.com || ' +
+  // the applicant's BIN goes under its address (as on the LOL/0307 shipment advice)
+  'SANJANA FABRICS LTD.\nMAHANA, DUPTARA, RUPGONJ,\nNARAYANGONJ, BANGLADESH.\nBIN NO. 000358148-0303 | info@asiatic-group.com || ' +
   'SONALI BANK PLC.,\nLOCAL OFFICE, MOTIJHEEL C/A,\nDHAKA, BANGLADESH. | localcorp@sonalibank.com.bd');
 eq('shipmentAdvice.coverNote', `${advice?.insuranceCoverNote} DTD: ${advice?.insuranceCoverNoteDate}`, 'PIPLC/HKB/MC-2026/04/0054 DTD: 13.04.2026');
 eq('shipmentAdvice.particulars', advice?.particulars?.map(p => `${p.label}: ${p.value}`).join('\n'), [

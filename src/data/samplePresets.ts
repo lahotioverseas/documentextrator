@@ -25,6 +25,15 @@ export const sampleBankProfiles: BankProfile[] = [
     city: 'MUMBAI - 400021, INDIA',
     swift: 'DBSSINBB',
     accountNo: '811210000268'
+  },
+  {
+    id: 'yes-in',
+    bankName: 'YES BANK LIMITED.',
+    branch: 'GROUND FLOOR, MALABAR VIEW, NEAR CAFE COFFEE DAY, MARINE DRIVE',
+    city: 'MUMBAI-400007. INDIA',
+    swift: 'YESBINBB',
+    accountNo: '018986700000705',
+    printAccountOnBoe: true
   }
 ];
 

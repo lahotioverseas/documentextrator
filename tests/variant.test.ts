@@ -37,7 +37,7 @@ eq('draft.vessel       <- blank on pre-shipment, sea route so not BY ROAD', draf
 eq('draft.terms        <- pre-shipment terms box', draft.termsOfDelivery, preShipment.termsOfDeliveryAndPayment);
 
 // Commercial invoice
-eq('invoice.no/date    <- pre-shipment', `${inv.invoiceNo} ${inv.invoiceDate}`, 'LOL/0291/26-27 02/08/2026');
+eq('invoice.no/date    <- pre-shipment no., B/L date (sea: final invoice dated on board)', `${inv.invoiceNo} ${inv.invoiceDate}`, 'LOL/0291/26-27 10/08/2026');
 eq('invoice.irn        <- pre-shipment', inv.irnno, preShipment.irnNo);
 eq('invoice.consignee  <- LC 46A B/L "made out to the order of"', inv.consignee, BANK_CONSIGNEE);
 eq('invoice.buyer      <- LC 50 applicant', inv.buyerIfOtherThanConsignee, APPLICANT);
@@ -64,7 +64,7 @@ truthy('invoice: no FOB/freight split (LC does not ask for it)', !inv.showFobFre
 
 // Packing list
 eq('packing.consignee  <- LC 46A', pl.consignee, BANK_CONSIGNEE);
-eq('packing.marks      <- pre-shipment marks + container/seal (stage 4)', pl.marksAndNos, 'DELTA SPINNING\nCAT LAI\nC/NO. 1-800\nCONTAINER NO/SEAL NO :\nMSKU8812345 / SL445566');
+eq('packing.marks      <- pre-shipment marks + origin + container / seal (stage 4)', pl.marksAndNos, 'DELTA SPINNING\nCAT LAI\nCOUNTRY OF ORIGIN: INDIA\nC/NO. 1-800\nCONTAINER NO/SEAL NO :\nMSKU8812345\nSL445566');
 eq('packing.weights    <- pre-shipment', `${pl.totalNetWtKg}/${pl.totalGrossWtKg}`, '20000/20850');
 
 // B/L instruction
@@ -90,7 +90,8 @@ eq('coo.place/date     <- documents date (stage 4)', coo.placeAndDateOfIssue, 'M
 truthy('coo.declaration names the importing country', /export to Vietnam/i.test(coo.originDeclaration || ''), coo.originDeclaration);
 
 // Beneficiary certificates: only what this LC's 46A/47A ask for
-eq('certs              <- one per LC clause asking for one', docs.beneficiaryCertificates.map(c => c.clauseRef).join(','), '46A.5');
+// (non-negotiable documents by e-mail: the certificate plus the e-mail copy, as in the LOL/0454 set)
+eq('certs              <- one per LC clause asking for one', docs.beneficiaryCertificates.map(c => `${c.clauseRef} ${c.docTitle}`).join(','), '46A.5 BENEFICIARY CERTIFICATE,46A.5 EMAIL COPY');
 truthy('cert email         <- LC 46A.5', /PURCHASING@DELTASPIN\.VN/i.test(docs.beneficiaryCertificates[0]?.text || ''));
 
 // Nothing from the LOL/0138 documents (or sample presets) may appear anywhere

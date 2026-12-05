@@ -22,6 +22,9 @@ export const BLDescriptionExtras: React.FC<BLDescriptionExtrasProps> = ({ bl, in
 
   return (
     <div className="space-y-3 text-[11px] text-slate-900 font-medium">
+      {/* When the LC's own reference text is already part of the description (47A "must appear" clauses),
+          the PDF prints nothing from these fields, so neither does the preview. */}
+      {!bl.referencesInDescription && (
       <div className="space-y-0.5">
         {bl.lcNumber && !desc.includes('LETTER OF CREDIT NUMBER') && (
           <div className="flex items-center gap-1 flex-wrap">
@@ -53,8 +56,9 @@ export const BLDescriptionExtras: React.FC<BLDescriptionExtrasProps> = ({ bl, in
         )}
         <p className="text-[10px] text-slate-400 italic">Blank codes are not printed. They come from the LC (46A / 47A); double-click to edit.</p>
       </div>
+      )}
 
-      <div className="space-y-1 font-semibold border-t border-slate-200 pt-2">
+      <div className={`space-y-1 font-semibold ${bl.referencesInDescription ? '' : 'border-t border-slate-200 pt-2'}`}>
         <div className="flex items-center gap-1"><span>COMMERCIAL INVOICE NO.</span>
           <InlineEditable value={bl.invoiceNo || invoiceNoFallback || ''} onSave={v => onChange('invoiceNo', v)} />
         </div>

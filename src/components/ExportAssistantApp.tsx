@@ -38,6 +38,7 @@ import {
   exportDataFromPreShipment,
   generateFinalDocumentSet,
   generateComplianceChecklist,
+  DOC_GENERATOR_VERSION,
   shippedLcItems
 } from '../lib/documentGenerators';
 import { saveLedgerLC } from '../lib/lcLedger';
@@ -68,7 +69,23 @@ export function App() {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.__v === STATE_VERSION) {
           const { __v, ...rest } = parsed;
-          return rest as WorkflowState;
+          const state = rest as WorkflowState;
+          // Documents saved under older generator rules are rebuilt from the saved source data
+          if (state.finalDocuments && state.finalDocuments.generatorVersion !== DOC_GENERATOR_VERSION &&
+            state.exportDraftData && state.lcDetails) {
+            try {
+              const docs = generateFinalDocumentSet(state.exportDraftData, state.lcDetails, state.amendments || [], undefined, state.shipmentDetails);
+              return {
+                ...state,
+                finalDocuments: docs,
+                billOfLading: docs.billOfLading,
+                complianceChecklist: generateComplianceChecklist(state.lcDetails, state.shipmentDetails?.transportDocDate)
+              };
+            } catch (e) {
+              console.error('Could not rebuild saved documents with the current rules:', e);
+            }
+          }
+          return state;
         } else {
           localStorage.removeItem(LOCAL_STORAGE_KEY);
         }

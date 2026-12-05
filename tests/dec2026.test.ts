@@ -1,0 +1,133 @@
+// The three shipments the client compared in Dec 2026 (LOL/0307, LOL/0454, LOL/0394). Each check is
+// a point the client raised against the actual documents; the value must come from that shipment's LC,
+// amendment, pre-shipment invoice or B/L, never from another shipment or a default.
+import { lc as lc0307 } from './fixtures/lc0307';
+import { lc as lc0454 } from './fixtures/lc0454';
+import { lc as lc0394 } from './fixtures/lc0394';
+import * as f from './fixtures/dec2026';
+import { exportDataFromPreShipment, generateFinalDocumentSet } from '../src/lib/documentGenerators';
+import { sampleBankProfiles } from '../src/data/samplePresets';
+
+let passed = 0;
+const failures: string[] = [];
+const norm = (v: unknown) => String(v ?? '').toUpperCase().replace(/[\s"']+/g, '');
+function eq(label: string, actual: unknown, expected: unknown) {
+  if (norm(actual) === norm(expected)) passed++;
+  else failures.push(`${label}\n    expected: ${JSON.stringify(expected)}\n    actual:   ${JSON.stringify(actual)}`);
+}
+function has(label: string, actual: unknown, ...parts: string[]) {
+  const missing = parts.filter(p => !norm(actual).includes(norm(p)));
+  if (!missing.length) passed++;
+  else failures.push(`${label}\n    missing: ${JSON.stringify(missing)}\n    in:      ${JSON.stringify(actual)}`);
+}
+function truthy(label: string, cond: boolean) { if (cond) passed++; else failures.push(label); }
+function lacks(label: string, actual: unknown, ...parts: string[]) {
+  const found = parts.filter(p => norm(actual).includes(norm(p)));
+  if (!found.length) passed++;
+  else failures.push(`${label}\n    must not contain: ${JSON.stringify(found)}`);
+}
+
+const d0307 = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0307, lc0307, f.contract0307), lc0307, [], undefined, f.ship0307);
+const d0454 = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0454, lc0454, f.contract0454), lc0454, [], undefined, f.ship0454);
+const d0394 = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0394, lc0394, f.contract0394), lc0394, [f.amendment0394],
+  sampleBankProfiles.find(b => b.id === 'yes-in'), f.ship0394);
+const desc = (d: typeof d0307) => d.commercialInvoice.lineItems.map(l => l.description).join('\n');
+const cert = (d: typeof d0307, ref: string, title: string) => d.beneficiaryCertificates.find(c => c.clauseRef === ref && c.docTitle === title);
+
+// ---------------- LOL/0307 (Shahjalal Islami Bank, Liberty Knitwear)
+eq('0307 exporter address      <- LC 59', d0307.commercialInvoice.exporter.address, '307, ARUN CHAMBERS, TARDEO ROAD,\nMUMBAI CENTRAL, MUMBAI,\nMAHARASHTRA, 400034, INDIA.');
+eq('0307 consignee             <- LC 46A B/L clause, with BIN', d0307.commercialInvoice.consignee, 'TO THE ORDER OF\nSHAHJALAL ISLAMI BANK PLC,\nCTSD - GULSHAN HUB,\nDHAKA-1212, BANGLADESH.\nBIN NO. 000443918-0101');
+eq('0307 tenor                 <- LC 42C', d0307.commercialInvoice.tenor, 'AT 150 DAYS FROM THE DATE OF BL');
+has('0307 goods                <- LC 45A, proforma no. + date', desc(d0307), 'NE 26/1 CCH- 100% BCI COTTON COMBED COMPACT YARN FOR KNITTING', 'S/0140/26-27 DATE 17.08.2026', 'QUANTITY: 22,560.00 KGS');
+has('0307 mandated 47A text    <- on invoice', desc(d0307), 'SALES CONTRACT: LKL/ALDI/002/2026', 'H.S CODE 5205.23.10(INDIA),5205.23.00(BANGLADESH)', 'MARINE COVER NOTE NO. RIPLC/MKB/MC-0552/09/2026');
+has('0307 mandated 47A text    <- on B/L', d0307.billOfLading.goodsDescription, 'SALES CONTRACT: LKL/ALDI/002/2026', 'BBL/C NO. 296526060679');
+has('0307 mandated 47A text    <- on COO', d0307.certificateOfOrigin.goodsDescription, 'SALES CONTRACT: LKL/ALDI/002/2026');
+has('0307 mandated 47A text    <- on BOE', d0307.billOfExchange.headerText, 'SALES CONTRACT: LKL/ALDI/002/2026');
+has('0307 notify 1             <- applicant', d0307.billOfLading.notifyParty1, 'LIBERTY KNITWEAR LTD.');
+has('0307 notify 2             <- issuing bank, field 78 address', d0307.billOfLading.notifyParty2, 'SHAHJALAL ISLAMI BANK PLC', 'HOUSE NO. 11, ROAD NO. 113/A');
+eq('0307 packing heading       <- LC asks for a DETAILED packing list', d0307.packingList.docHeading, 'DETAILS PACKING LIST');
+eq('0307 BOE date              <- B/L date', d0307.billOfExchange.date, '25-09-2026');
+eq('0307 BOE tenor             <- LC 42C', d0307.billOfExchange.tenor, 'AT 150 DAYS FROM THE DATE OF BL');
+has('0307 BOE drawee           <- LC 42A', d0307.billOfExchange.drawee, 'SJBLBDDHCPC', 'SHAHJALAL ISLAMI BANK PLC.');
+has('0307 BOE header           <- drawn under the bank the drafts are drawn on', d0307.billOfExchange.headerText, 'DRAWN UNDER SHAHJALAL ISLAMI BANK PLC');
+const adv0307 = cert(d0307, '46A.6', 'SHIPMENT ADVICE');
+eq('0307 shipment advice to    <- insurer, applicant, issuing bank', adv0307?.recipients?.map(r => r.email).join(' | '), 'info@riplcbd.com | zahir@mfgbd.net; zakir@mfgbd.net | gulshan@sjblbd.com');
+const mail0307 = cert(d0307, '46A.6', 'EMAIL COPY');
+eq('0307 e-mail sent           <- B/L date + time typed in Stage 4', mail0307?.emailDetails?.sent, '25.09.2026 16.20 PM');
+eq('0307 e-mail closing        <- sender typed in Stage 4', mail0307?.closingNote, 'Regards,\nKEDAR HARASKAR\nLAHOTI OVERSEAS LIMITED');
+has('0307 courier certificate  <- LC 46A.8', cert(d0307, '46A.8', 'BENEFICIARY CERTIFICATE')?.text, 'NON-NEGOTIABLE DOCUMENTS HAS BEEN SENT TO APPLICANT BY AN FASTEST COURIER');
+
+// LOL/0307 actual set (C:\Users\admin\Downloads\Zipped PDF Files, page 1 of each "ACTUAL AND AI" scan)
+eq('0307 invoice date          <- B/L date on a sea shipment (pre-shipment 21/09)', d0307.commercialInvoice.invoiceDate, '25/09/2026');
+eq('0307 packing list date     <- B/L date, dashes', d0307.packingList.invoiceDate, '25-09-2026');
+eq('0307 BOE invoice date      <- B/L date', d0307.billOfExchange.invoiceDate, '25-09-2026');
+eq('0307 COO invoice date      <- B/L date', d0307.certificateOfOrigin.invoiceDate, '25-09-2026');
+eq('0307 marks                 <- count, origin, cartons, weights, container / seal on own lines', d0307.commercialInvoice.lineItems[0].marksAndNos,
+  'NE 26/1 CH-CMPT\nBCI COTTON\nCOUNTRY OF ORIGIN: INDIA\nCARTON NOS :\n1 - 470\nTOTAL GROSS WT :\n23,876.000 KGS\nTOTAL NET WT :\n22560.000 KGS\nCONTAINER NO/SEAL NO :\nESGU1685765\nEMCFLL2765');
+has('0307 invoice values       <- FOB + freight separately, closed with the CFR total', desc(d0307), 'FOB VALUE: USD 69592.80\nFREIGHT CHARGE: USD 1020.00\nTOTAL CFR VALUE OF THE GOODS: USD 70612.80');
+has('0307 packing list         <- 46A.3 gross and net weight of each carton', d0307.packingList.goodsDescriptionVerbatim,
+  'GROSS WEIGHT OF THE MERCHANDISE OF EACH CARTON: 50.80 KGS', 'NET WEIGHT OF THE MERCHANDISE OF EACH CARTON: 48.00 KGS');
+eq('0307 packing list label    <- none on the actual', d0307.packingList.copyLabel, '');
+eq('0307 B/L instruction vessel <- blank (sent before the B/L)', d0307.billOfLading.vesselFlightNo, '');
+lacks('0307 B/L instruction marks <- no container / seal yet', d0307.billOfLading.marksAndNos, 'ESGU1685765');
+lacks('0307 B/L description      <- no per-carton weights', d0307.billOfLading.goodsDescription, 'EACH CARTON');
+lacks('0307 notify 2             <- "ISSUING BANK WITH ADDRESS": address only, no BIN', d0307.billOfLading.notifyParty2, 'BIN');
+has('0307 BOE header           <- 46A.1 "MENTIONING L/C NUMBER AND L/C ISSUE DATE"', d0307.billOfExchange.headerText, 'L/C NUMBER : 296526060679 L/C ISSUE DATE : 260907');
+has('0307 COO                  <- 46A.5 "THIS LC NO. AND DATE STATING THAT ..."', d0307.certificateOfOrigin.goodsDescription, 'LC NO.296526060679 DATE 260907\nWE CONFIRM THAT MERCHANDISES ARE OF INDIA ORIGIN.');
+eq('0307 advice heading        <- 46A.6 cover note in the LC words + L/C no.', adv0307?.adviceHeading?.join('\n'), 'MARINE COVER NOTE NO.: RIPLC/MKB/MC-0552/09/2026 DT: 01.09.2026. L/C NO. 296526060679 DATE 260907');
+eq('0307 advice intro          <- sea shipment', adv0307?.text, 'WE HAVE SHIPPED:');
+eq('0307 advice particulars    <- sea layout', adv0307?.particulars?.map(p => p.label).join(' | '), 'NAME OF VESSEL NO. | DATE OF SHIPMENT | INVOICE AMOUNT | QUANTITY | PORT OF LOADING | PORT OF DISCHARGE | B/L NO. | CONTAINER NO.');
+has('0307 reference block      <- the LC calls it "L/C NUMBER"', adv0307?.footnoteDetails, 'INVOICE NO. LOL/0307/26-27\nL/C NO. 296526060679 DATE 260907');
+eq('0307 e-mail from / subject <- DOCS1, sea subject', `${mail0307?.emailDetails?.from} | ${mail0307?.emailDetails?.subject}`, 'DOCS1 [docs1@lahotioverseas.com] | SHIPMENT ADVICE FOR OUR INV. NO. LOL/0307/26-27');
+has('0307 courier certificate  <- "COURIER COPY ENCLOSED"', cert(d0307, '46A.8', 'BENEFICIARY CERTIFICATE')?.postTextInstruction, 'COURIER COPY ENCLOSED');
+
+// ---------------- LOL/0454 (Standard Chartered Dhaka, Echotex): no 42C / 42A in the LC
+eq('0454 invoice date          <- B/L date (pre-shipment 16/11)', d0454.commercialInvoice.invoiceDate, '19/11/2026');
+has('0454 advice heading       <- "INSURANCE COVER NOTE NUMBER ... DOCUMENTARY CREDIT NUMBER"', cert(d0454, '46A.6', 'SHIPMENT ADVICE')?.adviceHeading?.join(' '), 'INSURANCE COVER NOTE NUMBER: UIC/DZO/MC-0516/10/2026 DATE: 19.10.2026. DOCUMENTARY CREDIT NUMBER 411012739444-L DATE 261026');
+eq('0454 tenor                 <- field 78 (no 42C)', d0454.commercialInvoice.tenor, 'AT 120 DAYS FROM THE DATE OF BILL OF LADING');
+eq('0454 BOE tenor             <- field 78, never AT SIGHT', d0454.billOfExchange.tenor, 'AT 120 DAYS FROM THE DATE OF BILL OF LADING');
+eq('0454 BOE drawee            <- field 78 documents addressee (no 42A)', d0454.billOfExchange.drawee, 'STANDARD CHARTERED BANK, 67 GULSHAN AVENUE, DHAKA 1212, BANGLADESH');
+has('0454 47A A)-H) list       <- each item on its own line', desc(d0454), '\nA) PROFORMA INVOICE NUMBER AND DATE: S/0186/26-27', '\nH) EXPORT CONTRACT NO. ETL/ITX-SC/2026/001');
+has('0454 H.S. code            <- LC (importer + exporter)', desc(d0454), '5205.24.00(IMPORTER),5205.24.10(EXPORTER)');
+has('0454 value lines          <- LC asks for FOB, freight and CFR value', desc(d0454), 'FOB VALUE: USD 70860.24', 'FREIGHT CHARGE: USD 990.00', 'TOTAL CFR VALUE OF THE GOODS: USD 71850.24', 'PORT OF LOADING: MUNDRA, INDIA');
+has('0454 packing statement    <- LC packing clause', d0454.packingList.goodsDescriptionVerbatim, 'WE HEREBY EVIDENCING THAT SHIPMENT HAS BEEN EFFECTED IN EXPORT STANDARD SEAWORTHY PACKING');
+eq('0454 BOE date              <- B/L date', d0454.billOfExchange.date, '19-11-2026');
+eq('0454 shipment advice to    <- insurer + applicant (e-mail from 46A.7)', cert(d0454, '46A.6', 'SHIPMENT ADVICE')?.recipients?.map(r => r.email).join(' | '), 'gulshan@pioneerinsurance.com.bd; piclglb@gmail.com | toufiq@echosourcing.com');
+eq('0454 non-negotiable cert   <- LC 46A.7 wording', cert(d0454, '46A.7', 'BENEFICIARY CERTIFICATE')?.text,
+  "WE HEREBY CERTIFY THAT ONE SET OF NON-NEGOTIABLE SHIPPING DOCUMENTS HAS BEEN SENT DIRECTLY TO APPLICANT WITHIN 7(SEVEN) DAYS AFTER SHIPMENT BY APPLICANT'S EMAIL ID: toufiq@echosourcing.com");
+lacks('0454 nothing from 0307/0394', JSON.stringify(d0454), 'SHAHJALAL', 'AL-ARAFAH', 'LIBERTY', 'YES BANK', 'KEDAR');
+
+// ---------------- LOL/0394 (Al-Arafah Islami Bank, M S Dyeing) with MT707 /REPALL/ amendment, negotiated by YES BANK
+eq('0394 tenor                 <- LC 42C', d0394.billOfExchange.tenor, 'AT SIGHT');
+has('0394 amended H.S. codes   <- amendment 46A/47A /REPALL/', desc(d0394), 'EXPORTER H.S. CODE: 52052310', 'IMPORTER H.S. CODE: 52052300');
+has('0394 placeholders filled  <- issuing bank + applicant from LC', desc(d0394), 'L/C ISSUING BANK: AL-ARAFAH ISLAMI BANK PLC., HEAD OFFICE CORPORATE BRANCH', 'LC APPLICANT: M S DYEING PRINTING AND FINISHING LTD.');
+has('0394 EDF line             <- "THIS LC IS OPENED UNDER ..."', desc(d0394), 'THIS LC IS OPENED UNDER EDF FACILITY.');
+has('0394 value lines          <- LC asks for CFR value and freight', desc(d0394), 'CFR VALUE: USD 67680.00', 'FREIGHT CHARGE: USD 1020.00');
+has('0394 notify 2             <- issuing bank', d0394.billOfLading.notifyParty2, 'AL-ARAFAH ISLAMI BANK PLC.', 'HEAD OFFICE CORPORATE BRANCH');
+eq('0394 BOE pay to            <- negotiating bank chosen in Stage 4, with account', d0394.billOfExchange.payToOrderOf,
+  'YES BANK LIMITED., GROUND FLOOR, MALABAR VIEW, NEAR CAFE COFFEE DAY, MARINE DRIVE, MUMBAI-400007. INDIA ACCOUNT NO. 018986700000705');
+has('0394 BOE drawee           <- LC 42A', d0394.billOfExchange.drawee, 'ALARBDDHA091', 'AL-ARAFAH ISLAMI BANK PLC.');
+eq('0394 packing heading       <- LC asks for a DETAILED packing list', d0394.packingList.docHeading, 'DETAILS PACKING LIST');
+eq('0394 shipment advice to    <- insurer + applicant', cert(d0394, '46A.4', 'SHIPMENT ADVICE')?.recipients?.map(r => r.email).join(' | '), 'headoffice@federalinsubd.com | msdyeing@gmail.com');
+lacks('0394 nothing from 0307/0454', JSON.stringify(d0394), 'SHAHJALAL', 'ECHOTEX', 'LIBERTY', 'STANDARD CHARTERED', 'KEDAR');
+
+// HS codes: only the shipped heading's exporter + importer pair, even when the LC text splits a code
+// across its 65-character lines ("5205.2 4.00")
+{
+  const split = JSON.parse(JSON.stringify(lc0307).replace('5205.24.10(INDIA),5205.24.00', '5205.2 4.10(INDIA),5205.2 4.00')) as typeof lc0307;
+  const ds = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0307, split, f.contract0307), split, [], undefined, f.ship0307);
+  for (const [k, d] of [['as extracted', d0307], ['split code', ds]] as const) {
+    has(`0307 HS codes (${k})      <- heading 5205.23 only`, desc(d), '5205.23.10(INDIA),5205.23.00(BANGLADESH) PORT OF DISCHARGE');
+    lacks(`0307 HS codes (${k})      <- no 5205.24 codes printed`, JSON.stringify(d, (key, v) => key === 'appliedClauseTraces' ? undefined : v), '5205.24', '5205.2 4');
+  }
+  truthy('0307 generator version stamped on the set', !!d0307.generatorVersion);
+}
+
+// COO footer is the destination country only (rendered from portOfDischarge's last part)
+for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as const) {
+  has(`${k} COO port of discharge  <- ends in the destination country`, d.certificateOfOrigin.portOfDischarge, 'BANGLADESH');
+}
+
+console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394): ${passed} checks passed, ${failures.length} failed\n`);
+failures.forEach(x => console.log(`FAIL ${x}\n`));
+process.exit(failures.length ? 1 : 0);

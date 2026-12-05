@@ -96,7 +96,19 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function callGeminiWithFallback(requestPayload: any): Promise<any> {
+// A normal LC extraction takes ~30 s. An attempt that runs past this is a stuck / overloaded model:
+// move on to the next model instead of waiting, and stop before the route's 300 s limit.
+const ATTEMPT_TIMEOUT_MS = 120_000;
+const TOTAL_BUDGET_MS = 270_000;
+
+function isTimeoutError(err: any): boolean {
+  const name = err?.name || '';
+  const msg = String(err?.message || err || '');
+  return name === 'TimeoutError' || name === 'AbortError' || /aborted|timed?\s*out|timeout/i.test(msg);
+}
+
+export async function callGeminiWithFallback(requestPayload: any, options: { models?: string[] } = {}): Promise<any> {
+  const startedAt = Date.now();
   const configuredKeys = getConfiguredApiKeys();
   if (configuredKeys.length === 0) {
     throw new Error('No Gemini API keys configured. Please set GEMINI_API_KEY or GEMINI_API_KEY_SECONDARY.');
@@ -118,7 +130,7 @@ export async function callGeminiWithFallback(requestPayload: any): Promise<any> 
     const keyInfo = availableKeys[kIdx];
     const ai = getGeminiClientForKey(keyInfo.key);
 
-    for (const model of CANDIDATE_MODELS) {
+    for (const model of options.models || CANDIDATE_MODELS) {
       const modelKeyId = `${keyInfo.keyId}_${model}`;
       const modelCooldown = modelCooldownMap.get(modelKeyId) || 0;
       if (modelCooldown > now) {
@@ -141,8 +153,17 @@ export async function callGeminiWithFallback(requestPayload: any): Promise<any> 
 
       // Retry up to 2 times for transient errors
       for (let attempt = 1; attempt <= 2; attempt++) {
+        const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+        if (remaining < 15_000) {
+          throw lastError || new Error('The AI model did not answer in time. Please retry in a minute.');
+        }
         try {
-          const response = await ai.models.generateContent(callConfig);
+          const t0 = Date.now();
+          const response = await ai.models.generateContent({
+            ...callConfig,
+            config: { ...callConfig.config, abortSignal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)) }
+          });
+          console.info(`[Gemini API] ${model} on "${keyInfo.label}" answered in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
           if (response && response.text) {
             // Clear cooldowns on success
             modelCooldownMap.delete(modelKeyId);
@@ -154,9 +175,16 @@ export async function callGeminiWithFallback(requestPayload: any): Promise<any> 
           console.warn(`[Gemini API] Key "${keyInfo.label}" using ${model} (attempt ${attempt}) failed: ${errMsg}`);
           lastError = err;
 
+          // Stuck / very slow model: rest it for a minute and try the next model
+          if (isTimeoutError(err)) {
+            modelCooldownMap.set(modelKeyId, Date.now() + 60_000);
+            break;
+          }
+
           // If Rate limited or Quota exceeded (429)
           if (isKeyExhaustionError(errMsg)) {
-            const cooldownSec = extractRetryDelaySeconds(errMsg);
+            // A used-up daily quota ("...PerDay...") will not come back in seconds: skip the model for an hour
+            const cooldownSec = /PerDay/i.test(errMsg) ? 3600 : extractRetryDelaySeconds(errMsg);
             console.warn(`[Gemini API] Model "${model}" on "${keyInfo.label}" rate-limited/exhausted. Setting ${cooldownSec}s cooldown for this model.`);
             modelCooldownMap.set(modelKeyId, Date.now() + (cooldownSec * 1000));
             // Immediately cascade to next candidate model on the same key!

@@ -658,7 +658,7 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                     borders: cleanCellBorders,
                     children: [
                       new Paragraph({
-                        children: [new TextRun({ text: 'DETAILED PACKING LIST', bold: true, size: 24 })],
+                        children: [new TextRun({ text: packing.docHeading || 'DETAILED PACKING LIST', bold: true, size: 24 })],
                         alignment: AlignmentType.CENTER
                       })
                     ]
@@ -668,7 +668,7 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                     borders: cleanCellBorders,
                     children: [
                       new Paragraph({
-                        children: [new TextRun({ text: 'COPY', bold: true, size: 20 })],
+                        children: [new TextRun({ text: packing.copyLabel ?? 'COPY', bold: true, size: 20 })],
                         alignment: AlignmentType.RIGHT
                       })
                     ]
@@ -999,7 +999,7 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
           }),
 
           new Paragraph({ text: '' }),
-          new Paragraph({ children: [new TextRun({ text: 'PAKING DETAILS', bold: true, size: 17 })] }),
+          ...(packing.showPackingDetails !== false ? [new Paragraph({ children: [new TextRun({ text: 'PACKING DETAILS', bold: true, size: 17 })] }),
 
           // PAKING DETAILS 6-Column Sub-Table
           new Table({
@@ -1064,7 +1064,7 @@ export async function generatePackingListDOCX(packing: PackingListFinal, bankNam
                 ]
               })
             ]
-          }),
+          })] : []),
 
           new Paragraph({ text: '' }),
 
@@ -1431,28 +1431,29 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
               new TableRow({
                 children: [
                   new TableCell({ width: { size: 5, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'Item', bold: true, size: 14 })] })] }),
-                  new TableCell({ width: { size: 22, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'MARK & NOS.', bold: true, size: 14 })] })] }),
-                  new TableCell({ width: { size: 43, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'DESCRIPTION OF GOODS', bold: true, size: 14 })] })] }),
-                  new TableCell({ width: { size: 12, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'ORIGIN', bold: true, size: 14 })] })] }),
-                  new TableCell({ width: { size: 18, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'WEIGHT / INVOICE REF', bold: true, size: 14 })] })] })
+                  new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'MARK & NOS.', bold: true, size: 14 })] })] }),
+                  new TableCell({ width: { size: 38, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'DESCRIPTION OF GOODS', bold: true, size: 14 })] })] }),
+                  new TableCell({ width: { size: 9, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'ORIGIN', bold: true, size: 14 })] })] }),
+                  new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'WEIGHT', bold: true, size: 14 })] })] }),
+                  new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: 'INVOICE NO. & DATE', bold: true, size: 14 })] })] })
                 ]
               }),
               new TableRow({
                 children: [
                   new TableCell({ width: { size: 5, type: WidthType.PERCENTAGE }, borders: cellBorders, margins: cellMargins, children: [new Paragraph({ children: [new TextRun({ text: '1)', bold: true, size: 14 })] })] }),
                   new TableCell({
-                    width: { size: 22, type: WidthType.PERCENTAGE },
+                    width: { size: 20, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
                     children: [
                       ...(coo.marksAndNos ? (coo.marksAndNos.split(/[\r\n]+/).map(line =>
                         new Paragraph({ children: [new TextRun({ text: line.toUpperCase(), size: 14 })] })
                       )) : [new Paragraph({ children: [new TextRun({ text: '', size: 14 })] })]),
-                      ...(coo.containerSealNos ? [new Paragraph({ children: [new TextRun({ text: `CONT/SEAL: ${coo.containerSealNos.toUpperCase()}`, size: 14 })] })] : [])
+                      ...(coo.containerSealNos && !coo.containerSealNos.split(/\s*\/\s*/).every(p => (coo.marksAndNos || '').includes(p)) ? [new Paragraph({ children: [new TextRun({ text: `CONT/SEAL: ${coo.containerSealNos.toUpperCase()}`, size: 14 })] })] : [])
                     ]
                   }),
                   new TableCell({
-                    width: { size: 43, type: WidthType.PERCENTAGE },
+                    width: { size: 38, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
                     children: [
@@ -1466,7 +1467,7 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
                     ]
                   }),
                   new TableCell({
-                    width: { size: 12, type: WidthType.PERCENTAGE },
+                    width: { size: 9, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
                     children: [
@@ -1474,21 +1475,27 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
                     ]
                   }),
                   new TableCell({
-                    width: { size: 18, type: WidthType.PERCENTAGE },
+                    width: { size: 14, type: WidthType.PERCENTAGE },
+                    borders: cellBorders,
+                    margins: cellMargins,
+                    // One line each, so the invoice column beside it lines up: no. with GROSS WT, date with NET WT
+                    children: [
+                      new Paragraph({ children: [new TextRun({ text: grossValStr ? 'GROSS WT :' : '', bold: true, size: 14 })] }),
+                      new Paragraph({ children: [new TextRun({ text: grossValStr, size: 14 })] }),
+                      new Paragraph({ text: '' }),
+                      new Paragraph({ children: [new TextRun({ text: netValStr ? 'NET WT :' : '', bold: true, size: 14 })] }),
+                      new Paragraph({ children: [new TextRun({ text: netValStr, size: 14 })] })
+                    ]
+                  }),
+                  new TableCell({
+                    width: { size: 14, type: WidthType.PERCENTAGE },
                     borders: cellBorders,
                     margins: cellMargins,
                     children: [
-                      ...(grossValStr ? [
-                        new Paragraph({ children: [new TextRun({ text: 'GROSS WT :', bold: true, size: 14 }), new TextRun({ text: `\n${grossValStr}`, size: 14 })] }),
-                        new Paragraph({ text: '' })
-                      ] : []),
-                      ...(netValStr ? [
-                        new Paragraph({ children: [new TextRun({ text: 'NET WT :', bold: true, size: 14 }), new TextRun({ text: `\n${netValStr}`, size: 14 })] }),
-                        new Paragraph({ text: '' })
-                      ] : []),
-                      ...(coo.invoiceNo ? [
-                        new Paragraph({ children: [new TextRun({ text: `INVOICE NO: ${coo.invoiceNo}`, bold: true, size: 14 }), new TextRun({ text: coo.invoiceDate ? `\nDATE: ${coo.invoiceDate}` : '', size: 14 })] })
-                      ] : [])
+                      new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: coo.invoiceNo || '', size: 14 })] }),
+                      new Paragraph({ text: '' }),
+                      new Paragraph({ text: '' }),
+                      new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: coo.invoiceDate ? `Dt  ${coo.invoiceDate}` : '', size: 14 })] })
                     ]
                   })
                 ]
@@ -1501,7 +1508,7 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
           // 4. Sign-off block
           ...(coo.portOfDischarge ? [
             new Paragraph({
-              children: [new TextRun({ text: `${coo.portOfDischarge.toUpperCase()}${isRoad ? ' BY ROAD' : ' BY SEA'}`, size: 14 })],
+              children: [new TextRun({ text: coo.portOfDischarge.toUpperCase().split(',').map(t => t.trim()).filter(Boolean).pop()?.replace(/[.\s]+$/, '') || '', size: 14 })],
               alignment: AlignmentType.RIGHT
             }),
             new Paragraph({ text: '' })
@@ -1902,10 +1909,12 @@ export function createBeneficiaryCertDocxChildren(cert: BeneficiaryCertFinal): (
     ] : []),
 
     ...(cert.certType === 'shipment_advice_dispatch' ? [
-      ...(cert.insuranceCoverNote ? [new Paragraph({ children: [new TextRun({ text: `INSURANCE COVER NOTE NO. ${cert.insuranceCoverNote}${cert.insuranceCoverNoteDate ? ' DTD: ' + cert.insuranceCoverNoteDate : ''}`, bold: true, underline: {}, size: 16 })] })] : []),
-      new Paragraph({ children: [new TextRun({ text: `L/C NO. ${cert.lcNumber || ''} ${cert.lcDate ? 'DATE ' + cert.lcDate : ''}`.trim(), bold: true, underline: {}, size: 16 })] }),
+      ...(cert.adviceHeading?.length ? cert.adviceHeading : [
+        cert.insuranceCoverNote ? `INSURANCE COVER NOTE NO. ${cert.insuranceCoverNote}${cert.insuranceCoverNoteDate ? ' DTD: ' + cert.insuranceCoverNoteDate : ''}` : '',
+        `L/C NO. ${cert.lcNumber || ''} ${cert.lcDate ? 'DATE ' + cert.lcDate : ''}`.trim()
+      ].filter(Boolean)).map(h => new Paragraph({ children: [new TextRun({ text: h, bold: true, underline: {}, size: 16 })] })),
       new Paragraph({ text: '', spacing: { before: 80, after: 80 } }),
-      new Paragraph({ children: [new TextRun({ text: 'PLEASE NOTE BELOW DETAILS OF SHIPMENT –', bold: true, size: 16 })] }),
+      new Paragraph({ children: [new TextRun({ text: (cert.text || 'PLEASE NOTE BELOW DETAILS OF SHIPMENT -').replace(/\s*-$/, ' –'), bold: true, size: 16 })] }),
       new Paragraph({ text: '', spacing: { before: 40 } }),
       ...(cert.goodsNarration ? [new Paragraph({ children: [new TextRun({ text: cert.goodsNarration, size: 15 })] }), new Paragraph({ text: '', spacing: { before: 40, after: 40 } })] : []),
       ...(cert.particulars && cert.particulars.length ? [
@@ -2066,7 +2075,7 @@ export function createBeneficiaryCertDocxChildren(cert: BeneficiaryCertFinal): (
         })),
         new Paragraph({ text: '', spacing: { before: 40, after: 40 } })
       ] : []),
-      ...(cert.postTextInstruction && cert.postTextInstruction.includes('EMAIL COPY') ? [
+      ...(cert.postTextInstruction && /COPY\s+ENCLOSED/i.test(cert.postTextInstruction) ? [
         new Paragraph({ children: [new TextRun({ text: cert.postTextInstruction, bold: true, size: 15 })] }),
         new Paragraph({ text: '', spacing: { before: 40, after: 40 } })
       ] : [])
@@ -2075,7 +2084,7 @@ export function createBeneficiaryCertDocxChildren(cert: BeneficiaryCertFinal): (
     ...(cert.footnoteDetails ? [
       ...cert.footnoteDetails.split('\n').filter(Boolean).map(line => {
         const trimmed = line.trim();
-        const isUnderlined = trimmed.startsWith('INVOICE NO.') || trimmed.startsWith('LETTER OF CREDIT NO.');
+        const isUnderlined = trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed);
         return new Paragraph({
           children: [new TextRun({ text: trimmed, bold: true, underline: isUnderlined ? {} : undefined, size: 15 })],
           spacing: { after: 40 }
@@ -2090,7 +2099,7 @@ export function createBeneficiaryCertDocxChildren(cert: BeneficiaryCertFinal): (
     ] : []),
 
     ...(isEmail ? [
-      new Paragraph({ text: 'Best Regards' }),
+      new Paragraph({ text: cert.signatoryName ? 'Regards,' : 'Best Regards' }),
       new Paragraph({ children: [new TextRun({ text: cert.signatoryName || '', bold: true })] }),
       new Paragraph({ text: cert.signatoryCompany || cert.exporter?.name || '' })
     ] : [
