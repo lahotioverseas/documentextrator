@@ -92,7 +92,7 @@ has('0454 H.S. code            <- LC (importer + exporter)', desc(d0454), '5205.
 has('0454 value lines          <- LC asks for FOB, freight and CFR value', desc(d0454), 'FOB VALUE: USD 70860.24', 'FREIGHT CHARGE: USD 990.00', 'TOTAL CFR VALUE OF THE GOODS: USD 71850.24', 'PORT OF LOADING: MUNDRA, INDIA');
 has('0454 packing statement    <- LC packing clause', d0454.packingList.goodsDescriptionVerbatim, 'WE HEREBY EVIDENCING THAT SHIPMENT HAS BEEN EFFECTED IN EXPORT STANDARD SEAWORTHY PACKING');
 eq('0454 BOE date              <- B/L date', d0454.billOfExchange.date, '19-11-2026');
-eq('0454 shipment advice to    <- insurer + applicant (e-mail from 46A.7)', cert(d0454, '46A.6', 'SHIPMENT ADVICE')?.recipients?.map(r => r.email).join(' | '), 'gulshan@pioneerinsurance.com.bd; piclglb@gmail.com | toufiq@echosourcing.com');
+eq('0454 shipment advice to    <- "APPLICANT AND INSURANCE COMPANY": applicant first, as on the actual', cert(d0454, '46A.6', 'SHIPMENT ADVICE')?.recipients?.map(r => r.email).join(' | '), 'toufiq@echosourcing.com | gulshan@pioneerinsurance.com.bd; piclglb@gmail.com');
 eq('0454 non-negotiable cert   <- LC 46A.7 wording', cert(d0454, '46A.7', 'BENEFICIARY CERTIFICATE')?.text,
   "WE HEREBY CERTIFY THAT ONE SET OF NON-NEGOTIABLE SHIPPING DOCUMENTS HAS BEEN SENT DIRECTLY TO APPLICANT WITHIN 7(SEVEN) DAYS AFTER SHIPMENT BY APPLICANT'S EMAIL ID: toufiq@echosourcing.com");
 lacks('0454 nothing from 0307/0394', JSON.stringify(d0454), 'SHAHJALAL', 'AL-ARAFAH', 'LIBERTY', 'YES BANK', 'KEDAR');
@@ -122,6 +122,10 @@ lacks('0394 nothing from 0307/0454', JSON.stringify(d0394), 'SHAHJALAL', 'ECHOTE
   }
   truthy('0307 generator version stamped on the set', !!d0307.generatorVersion);
 }
+
+// Marks typo on the 0454 pre-shipment invoice ("BCI COTTYON") corrected against its goods description
+has('0454 marks spelling       <- COTTYON corrected to COTTON (goods description word)', d0454.packingList.marksAndNos, 'NE 34/1 CH\nBCI COTTON\n');
+lacks('0454 marks spelling       <- no COTTYON on any document', JSON.stringify(d0454), 'COTTYON');
 
 // COO footer is the destination country only (rendered from portOfDischarge's last part)
 for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as const) {

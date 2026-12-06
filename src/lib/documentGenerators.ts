@@ -1280,6 +1280,39 @@ function docPort(lcPort: string | undefined, actualPort: string | undefined, cou
  * Shipping marks as on Lahoti's final documents: "COUNTRY OF ORIGIN: <origin>" under the count, and the
  * container no. and seal no. each on their own line ("ESGU1685765" / "EMCFLL2765").
  */
+/** Levenshtein distance, stopping early once it exceeds `max`. */
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    if (Math.min(...cur) > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * Marks are typed by hand on the pre-shipment invoice and carry its typos ("BCI COTTYON" on LOL/0454, where
+ * the goods description says COTTON). A marks word that the shipment's own goods description never uses,
+ * but that is one letter away from exactly one word it does use (two letters for long words), is taken
+ * to be that word. Short words, numbers and codes are left alone.
+ */
+export function correctMarksSpelling(marks: string, referenceText: string): string {
+  const vocab = new Set((referenceText.toUpperCase().match(/[A-Z]{4,}/g) || []));
+  if (!vocab.size) return marks;
+  return marks.replace(/\b[A-Za-z]{5,}\b/g, word => {
+    const w = word.toUpperCase();
+    if (vocab.has(w)) return word;
+    const max = w.length >= 8 ? 2 : 1;
+    const hits = [...vocab].filter(v => v[0] === w[0] && editDistance(w, v, max) <= max);
+    return hits.length === 1 ? hits[0] : word;
+  });
+}
+
 function buildMarks(baseMarks: string, originCountry: string, containerSeal?: string): string {
   const lines = (baseMarks || '').split('\n').map(l => l.trim()).filter(Boolean);
   if (originCountry && !lines.some(l => /COUNTRY\s+OF\s*(?:ORIGIN)?/i.test(l))) {
@@ -1585,7 +1618,7 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-05.2';
+export const DOC_GENERATOR_VERSION = '2026-12-06.2';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1654,9 +1687,16 @@ export function generateFinalDocumentSet(
 
   // ---- LC-driven wording ----
   const originCountry = originCountryOf(draftData.countryOfOrigin) || 'INDIA';
-  const marks = buildMarks(item.marksAndNos || '', originCountry, containerSeal);
+  // Typos in the hand-typed marks are checked against this shipment's own goods description
+  const marksReference = [
+    ...draftData.lineItems.map(l => l.description || ''),
+    lc.goodsDescriptionVerbatim || '',
+    ...(lc.goodsItems || []).map((g: any) => g?.description || '')
+  ].join(' ');
+  const baseMarks = correctMarksSpelling(item.marksAndNos || '', marksReference);
+  const marks = buildMarks(baseMarks, originCountry, containerSeal);
   // The B/L instruction goes to the line before the container is stuffed: no container / seal no. on it
-  const blMarks = buildMarks(item.marksAndNos || '', originCountry);
+  const blMarks = buildMarks(baseMarks, originCountry);
 
   // Buyer's order no. = the proforma invoice in 45A; with several, the one this shipment's sale contract
   // (else its order no.) belongs to — the pre-shipment invoice's order no. is sometimes stale
@@ -1911,7 +1951,7 @@ export function generateFinalDocumentSet(
   });
 
   // E-mail copies show when they were sent and who sent them (stage 4 inputs)
-  const preparedBy = (shipment?.preparedBy || '').trim().toUpperCase();
+  const preparedBy = (shipment?.preparedBy || '').trim(); // as the clerk types it (KEDAR HARASKAR / Vaishali Nalawade)
   const sentAt = [certDate, (shipment?.emailSentTime || '').trim().toUpperCase()].filter(Boolean).join(' ');
   const emailCopy = (id: string, clause: LCClause, recipients: Array<{ address: string; email?: string }>, subject: string, text: string): BeneficiaryCertFinal =>
     baseCert({
@@ -1986,12 +2026,17 @@ export function generateFinalDocumentSet(
       // "TO APPLICANT AND INSURANCE COMPANY: <address> EMAIL: x" names two addressees; the applicant's
       // e-mail then comes from the clause that gives it ("APPLICANT'S EMAIL ID: ...")
       const applicantEmail = clauses.map(cl => cl.verbatimText.match(/APPLICANT'?S?\s+(?:E-?\s*MAIL(?:\s+ID)?|AT)\s*[:\-]?\s*\(?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i)?.[1]).find(Boolean)?.toLowerCase() || '';
+      let joint = false;
       const split = parsed.flatMap(r => {
         const two = r.party.match(/^(?:THE\s+)?(?:L\/?C\s+)?APPLICANT\s+AND\s+(?:TO\s+)?(?:THE\s+)?(INSURANCE\s+COMPANY\s*:?\s*.*)$/i);
-        return two ? [{ party: two[1].replace(/^INSURANCE\s+COMPANY\s*:?\s*/i, ''), email: r.email }, { party: 'APPLICANT', email: applicantEmail }] : [r];
+        if (two) joint = true;
+        return two ? [{ party: 'APPLICANT', email: applicantEmail }, { party: two[1].replace(/^INSURANCE\s+COMPANY\s*:?\s*/i, ''), email: r.email }] : [r];
       });
       const recips = split.map(recipientFor);
-      const ordered = [...recips.filter(r => /INSURANCE/i.test(r.address)), ...recips.filter(r => !/INSURANCE/i.test(r.address))];
+      // The insurer is addressed first (LOL/0307, 0394, 0138), unless the clause names one joint addressee
+      // "APPLICANT AND INSURANCE COMPANY": then the applicant comes first, as the clause has it (LOL/0454)
+      const ordered = joint ? recips
+        : [...recips.filter(r => /INSURANCE/i.test(r.address)), ...recips.filter(r => !/INSURANCE/i.test(r.address))];
       beneficiaryCertificates.push(baseCert({
         id: `bc-${key}-advice`, docTitle: 'SHIPMENT ADVICE', title: `SHIPMENT ADVICE (${c.id})`,
         clauseRef: c.id, certType: 'shipment_advice_dispatch',
@@ -2142,7 +2187,7 @@ export function generateFinalDocumentSet(
     ...clauses.map(c => c.verbatimText.replace(/\s+/g, ' ').trim().replace(/^\(?\d{1,2}\)\s*/, '')).filter(t => /^PACKING\s*:/i.test(t)).map(t => t.replace(/[.\s]+$/, '')),
     ...perPackageWeightLines
   ].filter(Boolean).flatMap(l => wrapLine(l));
-  const marksLines = (item.marksAndNos || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const marksLines = (baseMarks || '').split('\n').map(l => l.trim()).filter(Boolean);
   const countLines = marksLines.slice(0, 2).filter((l, k) => k === 0 || !/COUNTRY|CARTON|ROLL|BALE|PALLET|TOTAL|CONTAINER|NOS\b/i.test(l));
   const perUnit = (w: number | null) => (w != null && pkgCount ? Math.round((w / pkgCount) * 100) / 100 : null);
   // Cartons / bales / pallets carry a per-lot details table; rolls of fabric do not

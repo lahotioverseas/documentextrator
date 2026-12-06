@@ -325,8 +325,17 @@ export function App() {
       alert('Please complete the B/L stage before proceeding to final documents.');
       return;
     }
-    if (!workflow.shipmentDetails?.transportDocNo &&
-      !window.confirm('LR / B/L number and date are not entered yet. Final documents will show blanks for them. Continue?')) {
+    // These come only from the LR / B/L and the clerk, never from the contract, LC or pre-shipment invoice
+    const sd = workflow.shipmentDetails;
+    const hasEmailCopies = workflow.finalDocuments.beneficiaryCertificates.some(c => /E-?MAIL\s+COPY/i.test(c.docTitle || ''));
+    const missing = [
+      !sd?.transportDocNo && 'LR / B/L number (invoice & packing list "Other Reference", bill of exchange "B.L./Air Bill", shipment advice)',
+      !sd?.transportDocDate && 'LR / B/L date (bill of exchange date, date of shipment)',
+      hasEmailCopies && !sd?.emailSentTime && 'E-mail sent time ("Sent:" line of the e-mail copies)',
+      hasEmailCopies && !sd?.preparedBy && 'E-mail sent by (name under "Regards" on the e-mail copies)'
+    ].filter(Boolean);
+    if (missing.length &&
+      !window.confirm(`Not entered yet in this step:\n\n- ${missing.join('\n- ')}\n\nThe final documents will show blanks for them. Continue anyway?`)) {
       return;
     }
     setWorkflow(prev => ({ ...prev, currentStage: 5 }));

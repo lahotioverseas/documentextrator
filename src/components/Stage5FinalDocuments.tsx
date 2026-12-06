@@ -1025,14 +1025,27 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
           {/* TAB 2: PACKING LIST */}
           {activeDocTab === 'packing' && (
             <div className="border-2 border-slate-400 rounded-xl p-6 md:p-8 bg-white shadow-md font-sans text-xs space-y-4 max-w-5xl mx-auto text-slate-900">
-              {/* Document Header Title & Copy indicator */}
-              <div className="flex justify-between items-end border-b border-slate-300 pb-2">
-                <div className="w-16"></div>
-                <h1 className="text-base font-black text-slate-900 uppercase tracking-wide text-center">
-                  DETAILED PACKING LIST
-                </h1>
-                <div className="w-16 text-right font-bold text-xs text-slate-700 tracking-wider">
-                  COPY
+              {/* Document Header Title & Copy indicator: both editable, as the docs team sets them per shipment */}
+              <div className="flex justify-between items-end border-b border-slate-300 pb-2 gap-3">
+                <div className="w-28 shrink-0"></div>
+                <InlineEditable
+                  as="h1"
+                  value={docs.packingList.docHeading || 'PACKING LIST'}
+                  onSave={(v) => updatePacking('docHeading', v.trim().toUpperCase())}
+                  hint="Double-click to edit the heading"
+                  className="text-base font-black text-slate-900 uppercase tracking-wide text-center block"
+                />
+                <div className="w-28 shrink-0 text-right">
+                  <select
+                    value={docs.packingList.copyLabel ?? ''}
+                    onChange={(e) => updatePacking('copyLabel', e.target.value)}
+                    title="Word printed in the top-right corner"
+                    className="text-xs font-bold text-slate-700 tracking-wider bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 cursor-pointer"
+                  >
+                    <option value="COPY">COPY</option>
+                    <option value="ORIGINAL">ORIGINAL</option>
+                    <option value="">(none)</option>
+                  </select>
                 </div>
               </div>
 
@@ -1344,10 +1357,22 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                 </table>
               </div>
 
-              {/* PAKING DETAILS Section */}
+              {/* PACKING DETAILS: on for cartons / bales / pallets, off for fabric rolls; the user decides per shipment */}
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                <span>Packing details table:</span>
+                <select
+                  value={(docs.packingList.showPackingDetails ?? docs.packingList.packingRows.length > 1) ? 'yes' : 'no'}
+                  onChange={(e) => updatePacking('showPackingDetails', e.target.value === 'yes')}
+                  className="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 cursor-pointer"
+                >
+                  <option value="yes">Yes - print it</option>
+                  <option value="no">No - leave it out</option>
+                </select>
+              </div>
+              {(docs.packingList.showPackingDetails ?? docs.packingList.packingRows.length > 1) && (
               <div className="border border-slate-400">
                 <div className="bg-slate-100 p-1.5 border-b border-slate-400 font-black text-slate-900 text-xs tracking-wider">
-                  PAKING DETAILS
+                  PACKING DETAILS
                 </div>
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -1355,7 +1380,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                       <th className="p-2 border-r border-slate-400 w-24">LOT NO</th>
                       <th className="p-2 border-r border-slate-400">COUNT</th>
                       <th className="p-2 border-r border-slate-400 w-28">NO OF UNIT</th>
-                      <th className="p-2 border-r border-slate-400 w-44">CONTAINER NO/SEAL NOS.</th>
+                      <th className="p-2 border-r border-slate-400 w-44">CONTAINER NO/SEAL NO :</th>
                       <th className="p-2 border-r border-slate-400 w-32 text-right">NET WT/UNIT</th>
                       <th className="p-2 w-32 text-right">GROSS WT/UNIT</th>
                     </tr>
@@ -1412,6 +1437,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   </tbody>
                 </table>
               </div>
+              )}
 
               {/* Signature Block */}
               <div className="flex justify-end pt-2">
@@ -1823,7 +1849,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
               <div className="pt-4 space-y-6">
                 <div className="text-right">
                   <p className="font-bold text-slate-900 text-xs uppercase">
-                    {(docs.certificateOfOrigin.portOfDischarge || '').split(',').map(t => t.trim()).filter(Boolean).pop()?.replace(/[.\s]+$/, '')}
+                    {(docs.certificateOfOrigin.portOfDischarge || '').toUpperCase().replace(/\s+BY\s+(?:SEA|ROAD|AIR)\b.*$/, '').replace(/[.\s]+$/, '')}
                   </p>
                 </div>
 

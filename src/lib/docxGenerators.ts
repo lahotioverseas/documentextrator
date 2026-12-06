@@ -1508,7 +1508,7 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
           // 4. Sign-off block
           ...(coo.portOfDischarge ? [
             new Paragraph({
-              children: [new TextRun({ text: coo.portOfDischarge.toUpperCase().split(',').map(t => t.trim()).filter(Boolean).pop()?.replace(/[.\s]+$/, '') || '', size: 14 })],
+              children: [new TextRun({ text: (coo.portOfDischarge || '').toUpperCase().replace(/\s+BY\s+(?:SEA|ROAD|AIR)\b.*$/, '').replace(/[.\s]+$/, ''), size: 14 })],
               alignment: AlignmentType.RIGHT
             }),
             new Paragraph({ text: '' })
