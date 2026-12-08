@@ -432,6 +432,7 @@ export interface CommercialInvoiceFinal {
   invoiceNo: string;
   invoiceDate: string;
   irnno?: string;
+  copyLabel?: string; // "COPY" / "ORIGINAL" / "" printed top-right, chosen in stage 5
   otherReference?: string;
   consignee: string;
   buyerIfOtherThanConsignee?: string;

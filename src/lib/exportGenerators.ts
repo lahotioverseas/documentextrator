@@ -194,6 +194,11 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   doc.setFontSize(12);
   doc.setTextColor(15, 23, 42);
   safeText(doc, invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE', pageWidth / 2, y + 4, { align: 'center' });
+  if (invoice.copyLabel) {
+    doc.setFontSize(10);
+    safeText(doc, invoice.copyLabel, pageWidth - margin, y + 4, { align: 'right' });
+    doc.setFontSize(12);
+  }
 
   if (invoice.isPreShipment) {
     doc.setFontSize(7.5);
@@ -808,7 +813,12 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   const colTbl5 = margin + 175;      // 185 (Quantity KGS)
   const colTblEnd = margin + contentWidth; // 200 (Remarks)
 
-  const mainTableBodyH = 88; // Height of main body area
+  // The form runs to the foot of the page like the invoice: the body takes the room left after the
+  // packing-details table (when printed) and the signatory box
+  const footerH = 24;
+  const detailsOn = packing.showPackingDetails ?? packing.packingRows.length > 1;
+  const footReserve = footerH + 4 + (detailsOn ? 6 + 22 : 0);
+  const mainTableBodyH = Math.max(88, 297 - 10 - y - tblHeaderH - footReserve);
 
   // Outer border of table
   doc.rect(margin, y, contentWidth, tblHeaderH + mainTableBodyH);
@@ -895,6 +905,7 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   }
 
   y += tblHeaderH + mainTableBodyH;
+  const footFrameTop = y;
 
   // -------------------------------------------------------------
   // Bottom Section: PAKING DETAILS (Lot No, Count, No of Unit, Container/Seal, Net Wt, Gross Wt)
@@ -903,7 +914,7 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   const pakingRowH = 16;
   const pakingSectionH = pakingHeaderH + pakingRowH;
 
-  if (packing.showPackingDetails ?? packing.packingRows.length > 1) {
+  if (detailsOn) {
   // "PAKING DETAILS" Title Label Bar (verbatim as per scan)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
@@ -975,19 +986,22 @@ export function generatePackingListPDF(packing: PackingListFinal, bankName?: str
   // -------------------------------------------------------------
   // Signatory & Footer Block
   // -------------------------------------------------------------
-  const footerH = 24;
-  // Border box on the bottom right for signature
+  // The outer frame is closed at the foot of the page; the signatory box sits in its bottom-right corner
+  const footFrameBottom = Math.max(297 - 10, y + footerH + 4);
+  doc.rect(margin, footFrameTop, contentWidth, footFrameBottom - footFrameTop);
   const sigBoxW = 95;
   const sigBoxX = margin + contentWidth - sigBoxW;
-
-  doc.rect(sigBoxX, y + 4, sigBoxW, footerH - 4);
+  const sigTop = footFrameBottom - footerH;
+  doc.rect(sigBoxX, sigTop, sigBoxW, footerH);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  safeText(doc, 'Signature and Date', sigBoxX + 2, y + footerH - 1.5);
+  safeText(doc, 'Signature and Date', sigBoxX + 2, sigTop + footerH - 2.5);
 
-  safeText(doc, packing.exporter?.name ? `For ${packing.exporter.name}` : '', sigBoxX + sigBoxW - 2, y + 8, { align: 'right' });
-  safeText(doc, 'Authorised Signatory', sigBoxX + sigBoxW - 2, y + footerH - 1.5, { align: 'right' });
+  doc.setFont('helvetica', 'bold');
+  safeText(doc, packing.exporter?.name ? `For ${packing.exporter.name}` : '', sigBoxX + sigBoxW - 2, sigTop + 5, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  safeText(doc, 'Authorised Signatory', sigBoxX + sigBoxW - 2, sigTop + footerH - 2.5, { align: 'right' });
 
   return doc;
 }

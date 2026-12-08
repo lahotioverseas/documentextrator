@@ -331,7 +331,6 @@ export function App() {
     const missing = [
       !sd?.transportDocNo && 'LR / B/L number (invoice & packing list "Other Reference", bill of exchange "B.L./Air Bill", shipment advice)',
       !sd?.transportDocDate && 'LR / B/L date (bill of exchange date, date of shipment)',
-      hasEmailCopies && !sd?.emailSentTime && 'E-mail sent time ("Sent:" line of the e-mail copies)',
       hasEmailCopies && !sd?.preparedBy && 'E-mail sent by (name under "Regards" on the e-mail copies)'
     ].filter(Boolean);
     if (missing.length &&

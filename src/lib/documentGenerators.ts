@@ -1280,6 +1280,19 @@ function docPort(lcPort: string | undefined, actualPort: string | undefined, cou
  * Shipping marks as on Lahoti's final documents: "COUNTRY OF ORIGIN: <origin>" under the count, and the
  * container no. and seal no. each on their own line ("ESGU1685765" / "EMCFLL2765").
  */
+/**
+ * E-mail copies always carry a sent time. When the clerk has not typed one in stage 4, an afternoon time
+ * (02.00 PM - 05.55 PM) is picked from the invoice number, so it stays the same every time the set is built.
+ */
+export function defaultMailTime(seed: string): string {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const minutes = h % (4 * 12); // 48 five-minute slots from 2 PM
+  const hour = 2 + Math.floor(minutes / 12);
+  const min = (minutes % 12) * 5;
+  return `${String(hour).padStart(2, '0')}.${String(min).padStart(2, '0')} PM`;
+}
+
 /** Levenshtein distance, stopping early once it exceeds `max`. */
 function editDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
@@ -1618,7 +1631,7 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-06.2';
+export const DOC_GENERATOR_VERSION = '2026-12-08.1';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1952,7 +1965,7 @@ export function generateFinalDocumentSet(
 
   // E-mail copies show when they were sent and who sent them (stage 4 inputs)
   const preparedBy = (shipment?.preparedBy || '').trim(); // as the clerk types it (KEDAR HARASKAR / Vaishali Nalawade)
-  const sentAt = [certDate, (shipment?.emailSentTime || '').trim().toUpperCase()].filter(Boolean).join(' ');
+  const sentAt = [certDate, (shipment?.emailSentTime || '').trim().toUpperCase() || defaultMailTime(draftData.invoiceNo || '')].filter(Boolean).join(' ');
   const emailCopy = (id: string, clause: LCClause, recipients: Array<{ address: string; email?: string }>, subject: string, text: string): BeneficiaryCertFinal =>
     baseCert({
       id,
@@ -2200,6 +2213,7 @@ export function generateFinalDocumentSet(
       invoiceNo: draftData.invoiceNo,
       invoiceDate: finalInvoiceDate,
       irnno: draftData.irnno || undefined,
+      copyLabel: '',
       otherReference,
       consignee,
       buyerIfOtherThanConsignee: applicantBlock,

@@ -8,6 +8,7 @@ import {
 } from '../types';
 import { sampleBankProfiles } from '../data/samplePresets';
 import lahotiOverseasLogo from '../image/logo';
+import CopyLabelPicker from './CopyLabelPicker';
 import {
   PACKAGE_KIND_OPTIONS,
   inferPackageKind,
@@ -533,7 +534,12 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                 </div>
                 <div className="text-right">
                   <h2 className="text-lg font-black tracking-wide text-slate-900 uppercase">COMMERCIAL INVOICE</h2>
-                  <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase block">ORIGINAL FOR BUYER / BANK PRESENTATION</span>
+                  <div className="mt-1 flex justify-end">
+                    <CopyLabelPicker
+                      value={docs.commercialInvoice.copyLabel ?? ''}
+                      onChange={(v) => updateInvoice('copyLabel', v)}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1036,17 +1042,24 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   className="text-base font-black text-slate-900 uppercase tracking-wide text-center block"
                 />
                 <div className="w-28 shrink-0 text-right">
-                  <select
+                  <CopyLabelPicker
                     value={docs.packingList.copyLabel ?? ''}
-                    onChange={(e) => updatePacking('copyLabel', e.target.value)}
-                    title="Word printed in the top-right corner"
-                    className="text-xs font-bold text-slate-700 tracking-wider bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 cursor-pointer"
-                  >
-                    <option value="COPY">COPY</option>
-                    <option value="ORIGINAL">ORIGINAL</option>
-                    <option value="">(none)</option>
-                  </select>
+                    onChange={(v) => updatePacking('copyLabel', v)}
+                  />
                 </div>
+              </div>
+
+              {/* PACKING DETAILS: on for cartons / bales / pallets, off for fabric rolls; the user decides per shipment */}
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                <span>Packing details table:</span>
+                <select
+                  value={(docs.packingList.showPackingDetails ?? docs.packingList.packingRows.length > 1) ? 'yes' : 'no'}
+                  onChange={(e) => updatePacking('showPackingDetails', e.target.value === 'yes')}
+                  className="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 cursor-pointer"
+                >
+                  <option value="yes">Yes - print it</option>
+                  <option value="no">No - leave it out</option>
+                </select>
               </div>
 
               {/* Grid Layout conforming to Indian Custom Document standard */}
@@ -1357,20 +1370,10 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                 </table>
               </div>
 
-              {/* PACKING DETAILS: on for cartons / bales / pallets, off for fabric rolls; the user decides per shipment */}
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
-                <span>Packing details table:</span>
-                <select
-                  value={(docs.packingList.showPackingDetails ?? docs.packingList.packingRows.length > 1) ? 'yes' : 'no'}
-                  onChange={(e) => updatePacking('showPackingDetails', e.target.value === 'yes')}
-                  className="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 cursor-pointer"
-                >
-                  <option value="yes">Yes - print it</option>
-                  <option value="no">No - leave it out</option>
-                </select>
-              </div>
+              {/* Packing details and the signatory close the form: one frame continuing the table above, as in the PDF */}
+              <div className="-mt-4 border border-t-0 border-slate-400">
               {(docs.packingList.showPackingDetails ?? docs.packingList.packingRows.length > 1) && (
-              <div className="border border-slate-400">
+              <div className="border-b border-slate-400">
                 <div className="bg-slate-100 p-1.5 border-b border-slate-400 font-black text-slate-900 text-xs tracking-wider">
                   PACKING DETAILS
                 </div>
@@ -1439,9 +1442,9 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
               </div>
               )}
 
-              {/* Signature Block */}
-              <div className="flex justify-end pt-2">
-                <div className="w-80 border border-slate-400 p-3 flex flex-col justify-between h-24">
+              {/* Signature Block: bottom-right corner of the frame */}
+              <div className="flex justify-end items-end min-h-[8rem]">
+                <div className="w-80 border-l border-t border-slate-400 p-3 flex flex-col justify-between h-24">
                   <div className="text-right">
                     <p className="font-bold text-slate-900 text-xs">{docs.packingList.exporter?.name ? `For ${docs.packingList.exporter.name}` : ''}</p>
                   </div>
@@ -1450,6 +1453,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                     <span className="font-medium">Authorised Signatory</span>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           )}

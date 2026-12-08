@@ -83,7 +83,7 @@ const SHIPMENT_FIELDS: Array<{ key: keyof ShipmentTransportDetails; label: strin
   { key: 'customsEntryNo', label: 'B.C.P. Entry No. (land port)' },
   { key: 'customsEntryDate', label: 'B.C.P. Entry Date' },
   { key: 'documentsDate', label: 'Date on certificates', placeholder: 'DD.MM.YYYY' },
-  { key: 'emailSentTime', label: 'E-mail sent time (shipment advice copy)', placeholder: '04.20 PM' },
+  { key: 'emailSentTime', label: 'E-mail sent time (empty = an afternoon time is filled in)', placeholder: '04.20 PM' },
   { key: 'preparedBy', label: 'E-mail sent by (name under "Regards,")' }
 ];
 

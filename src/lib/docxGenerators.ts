@@ -110,6 +110,10 @@ export async function generateCommercialInvoiceDOCX(invoice: CommercialInvoiceFi
         },
         children: [
           // Header titles matching exact sample
+          ...(invoice.copyLabel ? [new Paragraph({
+            children: [new TextRun({ text: invoice.copyLabel, bold: true, size: 20 })],
+            alignment: AlignmentType.RIGHT
+          })] : []),
           new Paragraph({
             children: [
               new TextRun({ text: invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE', bold: true, size: 26 })

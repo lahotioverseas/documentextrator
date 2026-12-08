@@ -132,6 +132,17 @@ for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as cons
   has(`${k} COO port of discharge  <- ends in the destination country`, d.certificateOfOrigin.portOfDischarge, 'BANGLADESH');
 }
 
+// E-mail copies always carry a sent time: the typed one, else a fixed afternoon time from the invoice no.
+{
+  const noTime = { ...f.ship0454, emailSentTime: '' };
+  const a = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0454, lc0454, f.contract0454), lc0454, [], undefined, noTime);
+  const b = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0454, lc0454, f.contract0454), lc0454, [], undefined, noTime);
+  const sents = a.beneficiaryCertificates.filter(c => c.emailDetails).map(c => c.emailDetails!.sent || '');
+  truthy('0454 mail time default    <- every e-mail copy has a PM time', sents.length > 0 && sents.every(s => /\b0[2-5]\.[0-5]\d PM$/.test(s)));
+  truthy('0454 mail time default    <- same time on every rebuild', JSON.stringify(sents) === JSON.stringify(b.beneficiaryCertificates.filter(c => c.emailDetails).map(c => c.emailDetails!.sent || '')));
+  truthy('0307 mail time typed      <- typed time kept', d0307.beneficiaryCertificates.filter(c => c.emailDetails).length > 0 && d0307.beneficiaryCertificates.filter(c => c.emailDetails).every(c => /16\.20 PM$/.test(c.emailDetails!.sent || '')));
+}
+
 console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394): ${passed} checks passed, ${failures.length} failed\n`);
 failures.forEach(x => console.log(`FAIL ${x}\n`));
 process.exit(failures.length ? 1 : 0);
