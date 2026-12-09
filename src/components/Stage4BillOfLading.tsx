@@ -3,8 +3,11 @@ import {
   BillOfLadingFinal,
   LCDetails,
   ExportData,
-  ShipmentTransportDetails
+  ShipmentTransportDetails,
+  TransportDocExtract
 } from '../types';
+import { convertFileToVisionParts } from '../lib/pdfVisionHelper';
+import { shipmentFromTransportDoc, checkTransportDocAgainstInvoice } from '../lib/transportDoc';
 import { sampleBankProfiles } from '../data/samplePresets';
 import { BLDescriptionExtras } from './BLDescriptionExtras';
 import {
@@ -16,7 +19,11 @@ import {
   Download,
   ArrowLeft,
   ArrowRight,
-  FileText
+  FileText,
+  Upload,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2
 } from 'lucide-react';
 
 interface Stage4BillOfLadingProps {
@@ -89,6 +96,7 @@ const SHIPMENT_FIELDS: Array<{ key: keyof ShipmentTransportDetails; label: strin
 
 export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
   billOfLading,
+  exportData,
   shipmentDetails,
   onUpdateShipmentDetails,
   onUpdateBL,
@@ -102,6 +110,38 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
     const next = { ...ship, ...patch };
     setShip(next);
     onUpdateShipmentDetails(next);
+  };
+
+  // Optional: read the B/L / LR / AWB issued by the carrier and fill the fields below from it
+  const [docBusy, setDocBusy] = useState(false);
+  const [formRev, setFormRev] = useState(0); // remounts the inputs so they show uploaded values
+  const [docResult, setDocResult] = useState<{ file: string; filled: string[]; notes: string[]; error?: string } | null>(null);
+  const handleTransportDoc = async (file: File) => {
+    setDocBusy(true);
+    setDocResult(null);
+    try {
+      const { pages, extractedText } = await convertFileToVisionParts(file);
+      const res = await fetch('/api/extract-transport-doc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageParts: pages.map(p => ({ mimeType: p.mimeType, data: p.data })), textContent: extractedText })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.data) throw new Error(json.error || `B/L / LR reading failed (${res.status})`);
+      const doc: TransportDocExtract = json.data;
+      const patch = shipmentFromTransportDoc(doc);
+      commitShip(patch);
+      setFormRev(r => r + 1);
+      setDocResult({
+        file: file.name,
+        filled: SHIPMENT_FIELDS.filter(f => patch[f.key]).map(f => f.label),
+        notes: checkTransportDocAgainstInvoice(doc, exportData)
+      });
+    } catch (err: any) {
+      setDocResult({ file: file.name, filled: [], notes: [], error: err.message || 'Reading failed' });
+    } finally {
+      setDocBusy(false);
+    }
   };
 
   const handleChange = (field: keyof BillOfLadingFinal, value: any) => {
@@ -165,10 +205,45 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
 
       <div className="bg-white rounded-xl shadow-xs border border-slate-200 p-6">
         <h3 className="text-sm font-bold text-slate-900 mb-1">LR / B/L issued by carrier</h3>
-        <p className="text-xs text-slate-500 mb-4">Leave blank until the transporter issues it.</p>
+        <p className="text-xs text-slate-500 mb-4">Leave blank until the transporter issues it. Type the details, or upload the B/L / LR to fill them.</p>
+
+        <div className="mb-4 p-3 rounded-lg border border-dashed border-blue-300 bg-blue-50/40 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="text-xs text-slate-700">
+              <span className="font-bold">Upload B/L / LR (optional)</span>
+              <span className="text-slate-500"> — reads the B/L or LR no. &amp; date, vessel &amp; voyage or truck no., and container / seal nos.</span>
+            </div>
+            <label className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 ${docBusy ? 'bg-slate-300 text-slate-600' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'}`}>
+              {docBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {docBusy ? 'Reading…' : 'Choose file'}
+              <input
+                type="file"
+                accept=".pdf,image/*"
+                className="hidden"
+                disabled={docBusy}
+                onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleTransportDoc(f); }}
+              />
+            </label>
+          </div>
+          {docResult?.error && (
+            <div className="flex gap-2 text-xs text-red-700"><AlertTriangle className="w-4 h-4 shrink-0" />{docResult.file}: {docResult.error}. Enter the details by hand below.</div>
+          )}
+          {docResult && !docResult.error && (
+            <div className="flex gap-2 text-xs text-emerald-800">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {docResult.filled.length
+                ? <span>From {docResult.file}: filled {docResult.filled.join(', ')}. Check them below.</span>
+                : <span>Nothing could be read from {docResult.file}. Enter the details by hand below.</span>}
+            </div>
+          )}
+          {docResult?.notes.map(n => (
+            <div key={n} className="flex gap-2 text-xs text-amber-800"><AlertTriangle className="w-4 h-4 shrink-0" />{n}</div>
+          ))}
+        </div>
+
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {SHIPMENT_FIELDS.map(f => (
-            <label key={f.key} className="text-xs">
+            <label key={`${f.key}-${formRev}`} className="text-xs">
               <span className="block text-slate-500 mb-0.5">{f.label}</span>
               <input
                 defaultValue={String(ship[f.key] || '')}

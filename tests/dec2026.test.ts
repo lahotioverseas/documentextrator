@@ -7,6 +7,7 @@ import { lc as lc0394 } from './fixtures/lc0394';
 import * as f from './fixtures/dec2026';
 import { exportDataFromPreShipment, generateFinalDocumentSet } from '../src/lib/documentGenerators';
 import { sampleBankProfiles } from '../src/data/samplePresets';
+import { shipmentFromTransportDoc, checkTransportDocAgainstInvoice, toDDMMYYYY } from '../src/lib/transportDoc';
 
 let passed = 0;
 const failures: string[] = [];
@@ -141,6 +142,32 @@ for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as cons
   truthy('0454 mail time default    <- every e-mail copy has a PM time', sents.length > 0 && sents.every(s => /\b0[2-5]\.[0-5]\d PM$/.test(s)));
   truthy('0454 mail time default    <- same time on every rebuild', JSON.stringify(sents) === JSON.stringify(b.beneficiaryCertificates.filter(c => c.emailDetails).map(c => c.emailDetails!.sent || '')));
   truthy('0307 mail time typed      <- typed time kept', d0307.beneficiaryCertificates.filter(c => c.emailDetails).length > 0 && d0307.beneficiaryCertificates.filter(c => c.emailDetails).every(c => /16\.20 PM$/.test(c.emailDetails!.sent || '')));
+}
+
+// Optional B/L / LR upload in stage 4: what the carrier's document fills, and what it flags against the invoice
+{
+  const same = (label: string, actual: unknown, expected: unknown) => {
+    if (JSON.stringify(actual) === JSON.stringify(expected)) passed++;
+    else failures.push(`${label}\n    expected: ${JSON.stringify(expected)}\n    actual:   ${JSON.stringify(actual)}`);
+  };
+  const data0454 = exportDataFromPreShipment(f.pre0454, lc0454, f.contract0454);
+  const bl = {
+    docType: 'BL', docNo: 'oolu4055377469', issueDate: '20 NOV 2026', onBoardDate: '19 NOV 2026',
+    vesselName: 'OOCL WASHINGTON', voyageNo: '099E', containers: [{ containerNo: 'OOLU 9593080', sealNo: 'IND0105670' }],
+    portOfLoading: 'MUNDRA, INDIA', portOfDischarge: 'CHATTOGRAM, BANGLADESH', packageCount: 480, packageKind: 'CARTONS', grossWeightKg: 23136
+  };
+  same('B/L upload fills          <- no., on-board date, vessel + voyage, container/seal', shipmentFromTransportDoc(bl), {
+    transportDocNo: 'OOLU4055377469', transportDocDate: '19/11/2026',
+    vehicleOrVessel: 'OOCL WASHINGTON VOY NO: 099E', containerSealNo: 'OOLU9593080/IND0105670'
+  });
+  same('B/L upload matches 0454   <- no differences flagged', checkTransportDocAgainstInvoice(bl, data0454), []);
+  const off = checkTransportDocAgainstInvoice({ ...bl, packageCount: 470, grossWeightKg: 23000, portOfDischarge: 'MONGLA' }, data0454);
+  same('B/L upload differences    <- packages, gross wt, port flagged', off.map(n => n.split(':')[0]), ['Packages', 'Gross weight', 'Port of discharge']);
+  same('LR upload                 <- LR no., date, truck no.',
+    shipmentFromTransportDoc({ docType: 'LR', docNo: '26554', issueDate: '20.06.2026', vehicleNo: 'wb23d1234', vesselName: null }),
+    { transportDocNo: '26554', transportDocDate: '20/06/2026', vehicleOrVessel: 'WB23D1234' });
+  same('B/L upload blank fields   <- nothing overwritten', shipmentFromTransportDoc({ docType: 'BL', docNo: null }), {});
+  same('date normalising', [toDDMMYYYY('1-2-2026'), toDDMMYYYY('03 Sept 2026')], ['01/02/2026', '03/09/2026']);
 }
 
 console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394): ${passed} checks passed, ${failures.length} failed\n`);

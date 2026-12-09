@@ -344,6 +344,32 @@ export interface ShipmentTransportDetails {
   emailSentTime?: string; // time the advice e-mails were sent, e.g. "16.20 PM"
 }
 
+/** Carrier's transport document (B/L, sea waybill, LR, AWB) as read from an optional stage 4 upload. */
+export interface TransportDocExtract {
+  docType?: 'BL' | 'SEA_WAYBILL' | 'LR' | 'AWB' | 'OTHER' | string;
+  docNo?: string | null;
+  issueDate?: string | null;
+  onBoardDate?: string | null;
+  vesselName?: string | null;
+  voyageNo?: string | null;
+  vehicleNo?: string | null;
+  flightNo?: string | null;
+  containers?: Array<{ containerNo?: string | null; sealNo?: string | null; containerType?: string | null }> | null;
+  portOfLoading?: string | null;
+  portOfDischarge?: string | null;
+  placeOfReceipt?: string | null;
+  placeOfDelivery?: string | null;
+  packageCount?: number | null;
+  packageKind?: string | null;
+  grossWeightKg?: number | null;
+  netWeightKg?: number | null;
+  shipper?: string | null;
+  consignee?: string | null;
+  notifyParty?: string | null;
+  carrier?: string | null;
+  freightTerms?: string | null;
+}
+
 /** One shipment (= one commercial invoice) drawn against an LC. */
 export interface LCShipmentRecord {
   invoiceNo: string;
