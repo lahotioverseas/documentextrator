@@ -533,7 +533,13 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   </div>
                 </div>
                 <div className="text-right">
-                  <h2 className="text-lg font-black tracking-wide text-slate-900 uppercase">COMMERCIAL INVOICE</h2>
+                  <InlineEditable
+                    as="h2"
+                    value={docs.commercialInvoice.docHeading || 'COMMERCIAL INVOICE'}
+                    onSave={(v) => updateInvoice('docHeading', v.trim().toUpperCase())}
+                    hint="Double-click to edit the heading"
+                    className="text-lg font-black tracking-wide text-slate-900 uppercase block"
+                  />
                   <div className="mt-1 flex justify-end">
                     <CopyLabelPicker
                       value={docs.commercialInvoice.copyLabel ?? ''}
@@ -1392,10 +1398,13 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                     {docs.packingList.packingRows.map((row, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/50">
                         <td className="p-2 border-r border-slate-400 font-bold text-slate-900">
+                          {/* Lot no. is the clerk's: blank until typed, printed as typed */}
                           <InlineEditable
-                            value={row.lotNo || '1'}
-                            onSave={(v) => updatePackingRow(idx, 'lotNo', v)}
-                            className="font-bold text-slate-900"
+                            value={row.lotNo || ''}
+                            onSave={(v) => updatePackingRow(idx, 'lotNo', v.trim())}
+                            placeholder="Add lot no."
+                            hint="Double-click to enter the lot no."
+                            className="font-bold text-slate-900 border-b border-dashed border-blue-400 min-w-[3rem] inline-block"
                           />
                         </td>
                         <td className="p-2 border-r border-slate-400 text-slate-800">
@@ -1464,9 +1473,13 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
               {/* Document Header */}
               <div className="relative border-b border-slate-200 pb-4">
                 <div className="text-center">
-                  <h1 className="text-base font-bold text-slate-900 tracking-wider">
-                    B/L INSTRUCTION
-                  </h1>
+                  <InlineEditable
+                    as="h1"
+                    value={docs.billOfLading.docHeading || 'B/L INSTRUCTION'}
+                    onSave={(v) => updateBL('docHeading', v.trim().toUpperCase())}
+                    hint="Double-click to edit the heading"
+                    className="text-base font-bold text-slate-900 tracking-wider block"
+                  />
                 </div>
                 <div className="absolute right-0 top-0 text-right">
                   <span className="text-slate-600 font-medium">Invoice No. </span>
@@ -1720,9 +1733,12 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                   />
                 </div>
                 <div className="text-right space-y-1">
-                  <span className="px-2.5 py-1 bg-slate-100 text-slate-800 border border-slate-300 rounded font-bold text-[11px] uppercase">
-                    Certificate of Origin
-                  </span>
+                  <InlineEditable
+                    value={docs.certificateOfOrigin.docHeading || 'CERTIFICATE OF ORIGIN'}
+                    onSave={(v) => updateCOO('docHeading', v.trim().toUpperCase())}
+                    hint="Double-click to edit the heading"
+                    className="px-2.5 py-1 bg-slate-100 text-slate-800 border border-slate-300 rounded font-bold text-[11px] uppercase"
+                  />
                 </div>
               </div>
 
@@ -1935,7 +1951,13 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
 
                         {/* Title & No/Date */}
                         <div className="flex justify-between items-start pt-1">
-                          <h2 className="font-serif italic font-bold text-2xl text-slate-900">Bills of Exchange</h2>
+                          <InlineEditable
+                            as="h2"
+                            value={boe.docHeading || 'Bills of Exchange'}
+                            onSave={(v) => updateBOE('docHeading', v.trim())}
+                            hint="Double-click to edit the heading"
+                            className="font-serif italic font-bold text-2xl text-slate-900 block"
+                          />
                           <div className="text-xs text-slate-800 space-y-0.5">
                             <div className="flex items-center gap-2">
                               <span className="font-bold w-10 text-right">No :</span>
@@ -2439,7 +2461,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                           className="text-xs font-bold text-slate-900 block space-y-1"
                           render={(text) => text.split('\n').filter(l => l.trim()).map((line, lIdx) => {
                             const trimmed = line.trim();
-                            const isUnderlined = /^(?:INVOICE\s+NO\.|L\/C\s+NO\.|LETTER\s+OF\s+CREDIT\s+NO\.|DOCUMENTARY\s+CREDIT\s+NUMBER)/i.test(trimmed);
+                            const isUnderlined = lIdx < 2 && /^(?:INVOICE\s+NO\.|L\/C\s+NO\.|LETTER\s+OF\s+CREDIT\s+NO\.|DOCUMENTARY\s+CREDIT\s+NUMBER)/i.test(trimmed);
                             return <p key={lIdx} className={isUnderlined ? 'underline' : 'font-normal'}>{trimmed}</p>;
                           })}
                         />

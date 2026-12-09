@@ -116,7 +116,7 @@ export async function generateCommercialInvoiceDOCX(invoice: CommercialInvoiceFi
           })] : []),
           new Paragraph({
             children: [
-              new TextRun({ text: invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE', bold: true, size: 26 })
+              new TextRun({ text: invoice.docHeading || (invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE'), bold: true, size: 26 })
             ],
             alignment: AlignmentType.CENTER
           }),
@@ -1168,7 +1168,7 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
         },
         children: [
           new Paragraph({
-            children: [new TextRun({ text: 'B/L INSTRUCTION', font: 'Times New Roman', size: 24 })],
+            children: [new TextRun({ text: bl.docHeading || 'B/L INSTRUCTION', font: 'Times New Roman', size: 24 })],
             alignment: AlignmentType.CENTER,
             spacing: { after: 200 }
           }),
@@ -1377,7 +1377,7 @@ export async function generateCertificateOfOriginDOCX(coo: CertificateOfOriginFi
           // 1. Centered Title Above All
           new Paragraph({
             children: [
-              new TextRun({ text: 'CERTIFICATE OF ORIGIN', bold: true, size: 26, underline: {} })
+              new TextRun({ text: coo.docHeading || 'CERTIFICATE OF ORIGIN', bold: true, size: 26, underline: {} })
             ],
             alignment: AlignmentType.CENTER,
             spacing: { after: 240 }
@@ -1579,7 +1579,7 @@ export async function generateBillOfExchangeDOCX(boe: BillOfExchangeFinal): Prom
                   new Paragraph({
                     children: [
                       new TextRun({
-                        text: 'Bills of Exchange',
+                        text: boe.docHeading || 'Bills of Exchange',
                         bold: true,
                         italics: true,
                         font: 'Times New Roman',
@@ -2086,11 +2086,11 @@ export function createBeneficiaryCertDocxChildren(cert: BeneficiaryCertFinal): (
     ]),
 
     ...(cert.footnoteDetails ? [
-      ...cert.footnoteDetails.split('\n').filter(Boolean).map(line => {
+      ...cert.footnoteDetails.split('\n').filter(l => l.trim()).map((line, fnIdx) => {
         const trimmed = line.trim();
-        const isUnderlined = trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed);
+        const isUnderlined = fnIdx < 2 && (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed));
         return new Paragraph({
-          children: [new TextRun({ text: trimmed, bold: true, underline: isUnderlined ? {} : undefined, size: 15 })],
+          children: [new TextRun({ text: trimmed, bold: fnIdx < 2, underline: isUnderlined ? {} : undefined, size: 15 })],
           spacing: { after: 40 }
         });
       }),

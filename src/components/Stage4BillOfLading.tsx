@@ -275,7 +275,7 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
                 <div className="text-[9px] text-slate-600 mt-0.5 whitespace-pre-line"><EditableField value={bl.exporter?.address || ''} onChange={v => handleChange('exporter', { ...(bl.exporter || {}), address: v })} multiline /></div>
               </div>
               <div className="text-right">
-                <h4 className="text-sm font-bold uppercase text-blue-900 tracking-wider">B/L INSTRUCTION / DRAFT</h4>
+                <h4 className="text-sm font-bold uppercase text-blue-900 tracking-wider"><EditableField value={bl.docHeading || 'B/L INSTRUCTION'} onChange={v => handleChange('docHeading', v.trim().toUpperCase())} /></h4>
                 <p className="text-xs font-bold text-slate-800 mt-1">Invoice No: <EditableField value={bl.invoiceNo || ''} onChange={v => handleChange('invoiceNo', v)} /></p>
               </div>
             </div>

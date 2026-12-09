@@ -459,6 +459,7 @@ export interface CommercialInvoiceFinal {
   invoiceDate: string;
   irnno?: string;
   copyLabel?: string; // "COPY" / "ORIGINAL" / "" printed top-right, chosen in stage 5
+  docHeading?: string; // title printed at the top; edited in stage 5 (default COMMERCIAL INVOICE)
   otherReference?: string;
   consignee: string;
   buyerIfOtherThanConsignee?: string;
@@ -530,6 +531,7 @@ export interface PackingListFinal {
 }
 
 export interface BillOfLadingFinal {
+  docHeading?: string; // title printed at the top; editable in stage 5
   exporter: ExporterParty;
   shipper: ExporterParty;
   invoiceNo: string;
@@ -575,6 +577,7 @@ export interface BillOfLadingFinal {
 }
 
 export interface CertificateOfOriginFinal {
+  docHeading?: string; // title printed at the top; editable in stage 5
   exporter: ExporterParty;
   invoiceNo: string;
   invoiceDate: string;
@@ -605,6 +608,7 @@ export interface CertificateOfOriginFinal {
 }
 
 export interface BillOfExchangeFinal {
+  docHeading?: string; // title printed at the top; editable in stage 5
   currency: string;
   amount: number;
   invoiceNo: string;

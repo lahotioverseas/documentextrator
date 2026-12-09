@@ -193,7 +193,7 @@ export function generateCommercialInvoicePDF(invoice: CommercialInvoiceFinal, ba
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(15, 23, 42);
-  safeText(doc, invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE', pageWidth / 2, y + 4, { align: 'center' });
+  safeText(doc, invoice.docHeading || (invoice.isPreShipment ? 'INVOICE' : 'COMMERCIAL INVOICE'), pageWidth / 2, y + 4, { align: 'center' });
   if (invoice.copyLabel) {
     doc.setFontSize(10);
     safeText(doc, invoice.copyLabel, pageWidth - margin, y + 4, { align: 'right' });
@@ -1018,7 +1018,7 @@ export function generateBillOfLadingPDF(bl: BillOfLadingFinal, bankName?: string
   // Document Title
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
-  safeText(doc, 'B/L INSTRUCTION', 105, y, { align: 'center' });
+  safeText(doc, bl.docHeading || 'B/L INSTRUCTION', 105, y, { align: 'center' });
   y += 6;
 
   // Exporter & Invoice Line
@@ -1137,7 +1137,7 @@ export function generateCertificateOfOriginPDF(coo: CertificateOfOriginFinal, ba
   // Title: "CERTIFICATE OF ORIGIN"
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  safeText(doc, 'CERTIFICATE OF ORIGIN', pageWidth / 2, y, { align: 'center' });
+  safeText(doc, coo.docHeading || 'CERTIFICATE OF ORIGIN', pageWidth / 2, y, { align: 'center' });
   y += 9;
 
   // 1. Exporter Plain Text Header (Top Left, no background/accent bars)
@@ -1322,7 +1322,7 @@ export function generateBillOfExchangePDF(boe: BillOfExchangeFinal): jsPDF {
     // Title
     doc.setFont('times', 'bolditalic');
     doc.setFontSize(14);
-    safeText(doc, 'Bills of Exchange', margin + 8, y + 6);
+    safeText(doc, boe.docHeading || 'Bills of Exchange', margin + 8, y + 6);
 
     // Right Ref Box
     doc.setFont('helvetica', 'bold');
@@ -1549,14 +1549,14 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
     // Master Footnote Reference Lines (Clean without gray box)
     if (cert.footnoteDetails) {
       y += 2;
-      const fnLines = cert.footnoteDetails.split('\n');
-      fnLines.forEach((line) => {
+      const fnLines = cert.footnoteDetails.split('\n').filter(l => l.trim());
+      fnLines.forEach((line, fnIdx) => {
         const trimmed = line.trim();
-        if (!trimmed) return;
-        doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
+        // Only the invoice no. and L/C no. lines are underlined headings; the LC text below wraps in plain type
+        doc.setFont('helvetica', fnIdx < 2 ? 'bold' : 'normal');
         
-        if (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) {
+        if (fnIdx < 2 && (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) && doc.getTextWidth(trimmed) <= 180) {
           safeText(doc, trimmed, margin, y);
           const tW = doc.getTextWidth(trimmed);
           doc.setLineWidth(0.25);
@@ -1730,14 +1730,14 @@ export function renderBeneficiaryCertPage(doc: jsPDF, cert: BeneficiaryCertFinal
     // Footnote reference block (Plain text with underlined headers, matching scan)
     if (cert.footnoteDetails) {
       y += 2;
-      const fnLines = cert.footnoteDetails.split('\n');
-      fnLines.forEach((line) => {
+      const fnLines = cert.footnoteDetails.split('\n').filter(l => l.trim());
+      fnLines.forEach((line, fnIdx) => {
         const trimmed = line.trim();
-        if (!trimmed) return;
-        doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
+        // Only the invoice no. and L/C no. lines are underlined headings; the LC text below wraps in plain type
+        doc.setFont('helvetica', fnIdx < 2 ? 'bold' : 'normal');
 
-        if (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) {
+        if (fnIdx < 2 && (trimmed.startsWith('INVOICE NO.') || /^(?:LETTER OF CREDIT NO\.|L\/C NO\.|DOCUMENTARY CREDIT NUMBER)/.test(trimmed)) && doc.getTextWidth(trimmed) <= 180) {
           safeText(doc, trimmed, margin, y);
           const tW = doc.getTextWidth(trimmed);
           doc.setLineWidth(0.25);

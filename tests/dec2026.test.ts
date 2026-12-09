@@ -144,6 +144,19 @@ for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as cons
   truthy('0307 mail time typed      <- typed time kept', d0307.beneficiaryCertificates.filter(c => c.emailDetails).length > 0 && d0307.beneficiaryCertificates.filter(c => c.emailDetails).every(c => /16\.20 PM$/.test(c.emailDetails!.sent || '')));
 }
 
+// LOL/0454 corrections of 09.12.2026: certificates and e-mail copies carry the full "all documents" text, one
+// lettered point per line, without repeating the L/C line; the COO states the origin "as mentioned in" the proforma
+{
+  const fn = cert(d0454, '46A.6', 'SHIPMENT ADVICE')?.footnoteDetails || '';
+  eq('0454 cert reference block  <- L/C line not repeated, BB ref line, A)-H) one per line', fn.split('\n').slice(0, 5).join('\n'),
+    'INVOICE NO. LOL/0454/26-27\nDOCUMENTARY CREDIT NUMBER 411012739444-L DATE 261026\nBANGLADESH BANK DC REFERENCE NUMBER: 249026062415 AND LC ISSUING BANK NAME: STANDARD CHARTERED BANK, DHAKA, BANGLADESH AND BUSINESS IDENTIFICATION NO. (BIN): 000002689-0002.\nA) PROFORMA INVOICE NUMBER AND DATE: S/0186/26-27 DATE: 16.09.2026\nB) APPLICANTS BIN (BUSINESS IDENTIFICATION NUMBER): 000368453-0103');
+  truthy('0454 cert reference block  <- ends with H) export contract', /\nH\) EXPORT CONTRACT NO\. ETL\/ITX-SC\/2026\/001 DATE: 15\.06\.2026$/.test(fn));
+  truthy('0454 every cert/e-mail has the block', d0454.beneficiaryCertificates.every(c => c.footnoteDetails === fn));
+  has('0454 COO origin statement  <- "as mentioned in point no.1 of field 46A" resolved to the proforma', d0454.certificateOfOrigin.goodsDescription,
+    'WE HEREBY CERTIFYING THAT THE COUNTRY OF ORIGIN OF THE GOODS AS MENTIONED IN PROFORMA INVOICE NUMBER S/0186/26-27 DATE: 16.09.2026');
+  eq('0454 packing lot no.       <- left for the clerk', d0454.packingList.packingRows[0].lotNo, '');
+}
+
 // Optional B/L / LR upload in stage 4: what the carrier's document fills, and what it flags against the invoice
 {
   const same = (label: string, actual: unknown, expected: unknown) => {

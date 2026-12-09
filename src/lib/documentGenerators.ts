@@ -1631,7 +1631,7 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-08.1';
+export const DOC_GENERATOR_VERSION = '2026-12-09.1';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1886,10 +1886,19 @@ export function generateFinalDocumentSet(
 
   // ---- beneficiary certificates (one per LC clause that asks for one) ----
   const lcRefLabel = lcNumberLabel(mandates.length ? mandateLines.join(' ') : refLines.join(' '));
+  const lcHeading = `${lcRefLabel} ${lc.lcNumber} DATE ${lcDate}`;
+  // The LC's "must appear on all documents" text follows the two reference lines. Its opening is dropped when it
+  // only repeats the line above word for word ("DOCUMENTARY CREDIT NUMBER: 411012739444-L DATE 261026, ..." on
+  // LOL/0454); the lettered points A) ... H) each start a line, as on the invoice and the docs team's certificates.
+  const escRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  const repeatOpening = new RegExp(String.raw`^${escRe(lcRefLabel)}\s*:?\s*${escRe(lc.lcNumber)}\s+DATE\s*:?\s*${escRe(lcDate)}\s*[,.]?\s*(?:AND\s+)?`, 'i');
+  const footnoteBody = mandates.length
+    ? refAndMandate.join(' ').replace(/\s+/g, ' ').trim().replace(repeatOpening, '').replace(/\s+(?=[A-Z]\)\s)/g, '\n')
+    : refAndMandate.join(' ');
   const masterFootnote = [
     `INVOICE NO. ${draftData.invoiceNo}`,
-    `${lcRefLabel} ${lc.lcNumber} DATE ${lcDate}`,
-    refAndMandate.join(' '),
+    lcHeading,
+    footnoteBody,
     mandates.length ? '' : 'COUNTRY OF ORIGIN: INDIA'
   ].filter(Boolean).join('\n');
   const certDate = formatTradeDate(docsDate, '.');
@@ -2172,13 +2181,24 @@ export function generateFinalDocumentSet(
   const cooClause = clauses.find(c => /CERTIFICATE\s+OF\s+ORIGIN/i.test(c.verbatimText) && /\b(?:STATING|CERTIFYING)\b/i.test(c.verbatimText))?.verbatimText.replace(/\s+/g, ' ') || '';
   const cooStatement = cooClause.match(/\b(STATING|CERTIFYING)\s+(?:THAT\s+)?((?:THE\s+)?(?:MERCHANDISE|GOODS)S?\s+(?:ARE|IS)\s+OF\s+INDIA[N]?\s+ORIGIN)/i);
   const cooAsksLcNo = /\b(?:THIS\s+)?(?:L\/?C|CREDIT)\s+(?:NO|NUMBER)\b/i.test(cooClause);
+  const originAsMentioned = cooClause.match(/\bCERTIFYING\s+(?:THAT\s+)?THE\s+COUNTRY\s+OF\s+ORIGIN\s+OF\s+(?:THE\s+)?GOODS\s+AS\s+MENTIONED\s+IN\s+(.+?)\s*(?:\.\s|\.?$)/i);
+  const originAsMentionedLine = (() => {
+    if (!originAsMentioned) return '';
+    const where = originAsMentioned[1].trim();
+    const point = where.match(/^POINT\s+NO\.?\s*(\d+)\s+(?:OF\s+)?FIELD\s+(46A|47A)$/i);
+    const proforma = point
+      ? clauses.find(c => c.id === `${point[2].toUpperCase()}.${point[1]}`)?.verbatimText.replace(/\s+/g, ' ')
+          .match(new RegExp(String.raw`PROFORMA\s+INVOICE\s+(?:NUMBER\s+AND\s+DATE|NO\.?)\s*:?\s*(${PROFORMA}\s*(?:DATE|DTD?|DATED)\.?\s*:?\s*[\d.\/-]+)`, 'i'))
+      : null;
+    return `WE HEREBY CERTIFYING THAT THE COUNTRY OF ORIGIN OF THE GOODS AS MENTIONED IN ${proforma ? `PROFORMA INVOICE NUMBER ${proforma[1].toUpperCase()}` : where.toUpperCase()}`;
+  })();
   const cooGoods = [
     `${pkgDisplay}, ${goodsBlock.split('\n').join(' ').replace(/[.,\s]+$/, '')}${ids.hsCode && !mandates.length ? `, HS Code: ${ids.hsCode}` : ''}`,
     refAndMandate.join(' '),
     cooAsksLcNo ? lcLine : '',
     cooStatement
       ? (/STATING/i.test(cooStatement[1]) ? `WE CONFIRM THAT ${cooStatement[2].toUpperCase()}.` : `WE ${cooStatement[1].toUpperCase()} THAT ${cooStatement[2].toUpperCase()}.`)
-      : originCert ? `WE CERTIFYING ${originCert[1].toUpperCase()} ${lcLine}` : ''
+      : originAsMentionedLine || (originCert ? `WE CERTIFYING ${originCert[1].toUpperCase()} ${lcLine}` : '')
   ].filter(Boolean).join('\n');
 
   // ---- packing list: what the LC asks it to evidence, and the packing-details table ----
