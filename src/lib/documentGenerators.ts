@@ -481,7 +481,8 @@ function mergeExporter(src?: Partial<ExporterParty> & { gstin?: string } | null)
 }
 
 function singularUom(uom: string): string {
-  const u = (uom || '').trim().toUpperCase();
+  // "KGS." on the pre-shipment invoice (LOL/0204) is the same unit as "KGS"
+  const u = (uom || '').trim().toUpperCase().replace(/\.+$/, '');
   if (/^YARDS?$|^YDS?$/.test(u)) return 'YARD';
   if (/^M(?:E)?T(?:E)?RS?$|^METERS?$/.test(u)) return 'MTR';
   if (/^KGS?$|^KILOGRAMS?$/.test(u)) return 'KG';
@@ -637,7 +638,18 @@ export function applyAmendments(lc: LCDetails, amendments: LCAmendment[] = []): 
       const p = patched.filter(c => fieldOf(c) === field);
       if (replaceAll && p.length) return p;
       const byId = new Map(base.map(c => [c.id, c]));
-      p.forEach(c => byId.set(c.id, { ...(byId.get(c.id) || {}), ...c } as LCClause));
+      p.forEach(c => {
+        const old = byId.get(c.id);
+        // "IN CLAUSE (02) PLEASE INSERT THE WORDS ... WITH THE EXISTING" (LOL/0204): when only the inserted
+        // words came back, they are added to the clause instead of taking its place
+        const oldText = (old?.verbatimText || '').replace(/\s+/g, ' ').trim();
+        const newText = (c.verbatimText || '').replace(/\s+/g, ' ').trim();
+        const fragment = oldText && newText && newText.length < oldText.length / 2
+          && oldText.slice(0, 20).toUpperCase() !== newText.slice(0, 20).toUpperCase()
+          && /\bINSERT|\bADD(?:ED)?\b.*\bWORDS?\b|\bWITH\s+THE\s+EXISTING\b/i.test(a.narrative || '');
+        const verbatimText = fragment ? `${oldText.replace(/[.\s]+$/, '')} AND ${newText}` : c.verbatimText;
+        byId.set(c.id, { ...(old || {}), ...c, verbatimText } as LCClause);
+      });
       return Array.from(byId.values());
     };
     out = {
@@ -907,6 +919,10 @@ export function lcGoodsItems(lc: LCDetails): LcGoodsBlock[] {
   const parsed = splitLcGoods(lc.goodsDescriptionVerbatim || '');
   if (parsed) return parsed.blocks;
   if ((lc.goodsItems?.length || 0) > 1) {
+    // One product under two proformas ("AS PER PROFORMA INVOICE NO.S/0079/26-27 ... AND S/0078/26-27", LOL/0204)
+    // comes back as two identical items with no quantity or price of their own: that is not a multi-product LC
+    const key = (g: any) => `${String(g.description || '').replace(/\s+/g, ' ').trim().toUpperCase()}|${Number(g.quantity) || 0}|${Number(g.unitPrice) || 0}`;
+    if (new Set(lc.goodsItems!.map(key)).size === 1) return [];
     return lc.goodsItems!.map(g => ({ description: g.description, quantity: Number(g.quantity) || 0, uom: singularUom(g.uom), unitPrice: Number(g.unitPrice) || 0 }));
   }
   return [];
@@ -1107,7 +1123,12 @@ export function buildShipmentGoodsDescription(raw45A: string, quantity: number, 
   if (qtyRe.test(text)) {
     text = text.replace(qtyRe, qtyLine ? `\n${qtyLine}\n` : '\n');
   } else if (qtyLine) {
-    const specIdx = text.search(/SPECIFICATION\s*,\s*QUALITY/i);
+    // before "SPECIFICATION, QUALITY ..." or the "THE QUANTITY, QUALITY, ... AS PER PROFORMA" sentence (LOL/0204)
+    let specIdx = text.search(/SPECIFICATION\s*,\s*QUALITY/i);
+    if (specIdx <= 0) {
+      const m = /(^|\n)[ \t]*THE\s*(?:QUANTITY|PRICE|QUALITY)\s*,/i.exec(text);
+      specIdx = m ? m.index + m[1].length : -1;
+    }
     text = specIdx > 0 ? `${text.slice(0, specIdx)}\n${qtyLine}\n${text.slice(specIdx)}` : `${text}\n${qtyLine}`;
   }
   text = text.replace(/\s*(SPECIFICATION\s*,\s*QUALITY)/i, '\n$1');
@@ -1242,6 +1263,10 @@ function findNotifyParts(clauses: LCClause[]): string[] {
   const roles = new RegExp(String.raw`^${ROLE}(?:\s+AND\s+${ROLE})?\.?$`, 'i').exec(after.trim())
     || new RegExp(String.raw`^${ROLE}\s+AND\s+${ROLE}\b`, 'i').exec(after.trim());
   if (roles) return [roles[1], roles[2]].filter(Boolean).map(r => r.toUpperCase().replace(/\s+/g, ' '));
+  // "NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION ..." (LOL/0204):
+  // the applicant, then a second party written out in full
+  const roleThenParty = new RegExp(String.raw`^${ROLE}\s+AND\s+(?!${ROLE})(.{10,})$`, 'i').exec(after.trim());
+  if (roleThenParty) return [roleThenParty[1].toUpperCase().replace(/\s+/g, ' '), roleThenParty[3].replace(/[\s,;]+$/, '').trim()];
   return after
     .split(/\(\s*(?:i{1,3}|iv|v|[a-d]|[1-4])\s*\)/i)
     .flatMap(p => splitPartiesOnAnd(p))
@@ -1375,7 +1400,8 @@ function parseEmailRecipients(clauseText: string): Array<{ party: string; email:
   const out: Array<{ party: string; email: string }> = [];
   const text = clauseText.replace(/\s+/g, ' ');
   const EM = String.raw`[A-Z0-9_%+-][A-Z0-9._%+-]*@[A-Z0-9.-]+\.[A-Z]{2,}`;
-  const re = new RegExp(String.raw`E-?\s*MAIL(?:\s+ID)?\s*[:\-.]?\s*(${EM}(?:\s*[,;\/]?\s*${EM})*)`, 'gi');
+  // "BY EMAIL: x", "E-MAIL ID: x", also "BY MAIL-APGIC AT BDCOM.COM" (LOL/0204)
+  const re = new RegExp(String.raw`\b(?:E-?\s*)?MAIL(?:\s+ID)?\s*[:\-.]?\s*(${EM}(?:\s*[,;\/]?\s*${EM})*)`, 'gi');
   let prevEnd = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
@@ -1631,7 +1657,7 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-09.1';
+export const DOC_GENERATOR_VERSION = '2026-12-17.1';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1714,7 +1740,7 @@ export function generateFinalDocumentSet(
   // Buyer's order no. = the proforma invoice in 45A; with several, the one this shipment's sale contract
   // (else its order no.) belongs to — the pre-shipment invoice's order no. is sometimes stale
   const PROFORMA = String.raw`[A-Z]{1,3}\/\d{3,5}[A-Z0-9]*\/\d{2}-\d{2}`;
-  const proformas = Array.from((lc.goodsDescriptionVerbatim || '').matchAll(new RegExp(String.raw`(?:PROFORMA\s+INVOICE\s+(?:NO\.?|NUMBER(?:\s+AND\s+DATE)?)\s*[:\-]?\s*|^\.?\s*)(${PROFORMA})`, 'gim'))).map(m => m[1]);
+  const proformas = Array.from((lc.goodsDescriptionVerbatim || '').matchAll(new RegExp(String.raw`(?:PROFORMA\s+INVOICE\s+(?:NO\.?|NUMBER(?:\s+AND\s+DATE)?)\s*[:\-]?\s*|^\.?\s*|(?:,|\bAND)\s*)(${PROFORMA})`, 'gim'))).map(m => m[1]);
   const seqOf = (ref?: string) => (ref || '').match(/\/(\d{3,5}[A-Z]?)\//)?.[1];
   const pickBy = (ref?: string) => (seqOf(ref) ? proformas.find(p => seqOf(p) === seqOf(ref)) : undefined);
   const proformaNo = (proformas.length > 1 && (pickBy(draftData.contractNo) || pickBy(draftData.buyersOrderNo))) || proformas[0];
@@ -1730,6 +1756,17 @@ export function generateFinalDocumentSet(
   let goods45A = (lc.goodsDescriptionVerbatim || '').split('\n')
     .filter(l => !(proformas.length > 1 && proformaLine.test(l) && otherIssue(l.match(proformaLine)![1])))
     .join('\n');
+  // "NO.S/0079/26-27 DTD.16.06.2026 AND S/0078/26-27 DTD.16.06.2026OF THE BENEFICIARY" (LOL/0204): when this
+  // shipment's own proforma is known from its sale contract / order no., only that one is named
+  const shipsUnder = proformas.length > 1 ? (pickBy(draftData.contractNo) || pickBy(draftData.buyersOrderNo)) : undefined;
+  if (shipsUnder) {
+    const one = String.raw`(${PROFORMA})\s*((?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`;
+    goods45A = goods45A.replace(new RegExp(String.raw`${one}(?:\s*(?:,|AND)\s*${one})+`, 'gi'), list => {
+      const own = list.match(new RegExp(String.raw`${shipsUnder.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\s*(?:(?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`, 'i'));
+      return own ? own[0] : list;
+    });
+  }
+  goods45A = goods45A.replace(/(\d)(?=OF\s+THE\s+BENEFICIARY)/gi, '$1 ');
   goods45A = goods45A.replace(/PROFORMA\s+INVOICE\s*\(\s*AS\s+MENTIONED\s+IN\s+POINT\s+NO\.?\s*(\d+)\s+OF\s+FIELD\s+(46A|47A)\s*\)/i, (whole, n: string, field: string) => {
     const ref = clauses.find(c => c.id === `${field}.${n}`)?.verbatimText.replace(/\s+/g, ' ')
       .match(new RegExp(String.raw`PROFORMA\s+INVOICE\s+(?:NUMBER\s+AND\s+DATE|NO\.?)\s*:?\s*(${PROFORMA}\s*(?:DATE|DTD?|DATED)\.?\s*:?\s*[\d.\/-]+)`, 'i'));
@@ -1809,10 +1846,21 @@ export function generateFinalDocumentSet(
   const invoiceClause = (clauses.find(c => /^\W*(?:\(?\d+\)\s*)?(?:BENEFICIARY'?S?\s+)?(?:MANUALLY\s+|DULY\s+)?(?:SIGNED\s+)?(?:COMMERCIAL\s+)?INVOICES?\b/i.test(c.verbatimText.trim().replace(/^\+\s*/, '')))?.verbatimText || '').replace(/\s+/g, ' ');
   const invoiceStatements: string[] = [];
   const stmt = invoiceClause.match(/\b(STATING|CERTIFYING|CONFIRMING|DECLARING)\s+(?:THAT\s+)?(.*?)(?=\s+AND\s+(?:INVOICE\s+)?MUST\b|\s+(?:AND\s+)?MENTIONING\b|\.\s|\.?$)/i);
+  // "... AND CERTIFYING MERCHANDISE ARE STRICTLY IN ACCORDANCE WITH ABOVE STATED PROFORMA INVOICE AND MENTIONING FULL
+  // ADDRESS OF APPLICANT AND BENEFICIARY" (LOL/0307): the docs team writes "WE CERTIFY THAT THE MERCHANDISE SUPPLIED
+  // ARE ... AND MENTIONING FULL ADDRESS OF APPLICANT AND BENEFICIARY." above the value lines
+  let certifyFirst = false;
   if (stmt && !/INDIA\s*N?\s+ORIGIN/i.test(stmt[2])) {
     let body = stmt[2].replace(/[.\s]+$/, '').toUpperCase();
     if (proformaNo && /\bABOVE\s+(?:STATED\s+|MENTIONED\s+)?PROFORMA\s+INVOICE$/.test(body)) body += ` NO. ${proformaNo}`;
-    invoiceStatements.push(`WE HEREBY ${stmt[1].toUpperCase()} THAT ${body}.`);
+    const mentioning = invoiceClause.match(/\bAND\s+MENTIONING\s+((?:FULL\s+)?ADDRESS(?:ES)?\s+OF\s+(?:THE\s+)?APPLICANT\s+AND\s+(?:THE\s+)?BENEFICIARY)\b/i)?.[1];
+    if (/^CERTIFYING$/i.test(stmt[1]) && /\bSTRICTLY\s+IN\s+ACCORDANCE\b/i.test(body)) {
+      certifyFirst = true;
+      body = body.replace(/^(?:THE\s+)?(MERCHANDISES?|GOODS)\s+(ARE|IS)\b/, 'THE $1 SUPPLIED $2');
+      invoiceStatements.push(`WE CERTIFY THAT ${body}${mentioning ? ` AND MENTIONING ${mentioning.toUpperCase().replace(/\s+/g, ' ')}` : ''}.`);
+    } else {
+      invoiceStatements.push(`WE HEREBY ${stmt[1].toUpperCase()} THAT ${body}.`);
+    }
   }
   const valueRe = /\b(?:TOTAL\s+)?(?:FOB|CFR|CIF|CPT|CIP|FCA)\s+VALUE(?:\s+OF\s+THE\s+GOODS)?\b/gi;
   const valueLabels = /\bFREIGHT\b/i.test(invoiceClause) ? Array.from(invoiceClause.matchAll(valueRe)).map(m => m[0].toUpperCase().replace(/\s+/g, ' ')) : [];
@@ -1828,13 +1876,16 @@ export function generateFinalDocumentSet(
   if (valueLabels.length) {
     // In the order the LC lists them: "FOB VALUE", "FREIGHT CHARGE", "TOTAL CFR VALUE OF THE GOODS"
     const freightLine = `FREIGHT CHARGE: ${money(freightAmount)}`;
-    const lines = valueLabels.map(label => `${label}: ${money(/\b(?:FOB|FCA)\b/.test(label) ? fobValue : amount)}`);
+    // With the "STRICTLY IN ACCORDANCE" certificate the values read "PRICE OF THE GOODS 'VALUE' (FOB VALUE)" (LOL/0307)
+    const shown = (label: string) => !certifyFirst ? label
+      : /^(?:FOB|FCA)\s+VALUE$/.test(label) ? `PRICE OF THE GOODS 'VALUE' (${label})` : label;
+    const lines = valueLabels.map(label => `${shown(label)}: ${money(/\b(?:FOB|FCA)\b/.test(label) ? fobValue : amount)}`);
     const fobAt = valueLabels.findIndex(l => /\b(?:FOB|FCA)\b/.test(l));
     lines.splice(fobAt >= 0 ? fobAt + 1 : lines.length, 0, freightLine);
     // "FOB VALUE AND FREIGHT CHARGES SEPARATELY" on a sea invoice: closed with the total (LOL/0307, 0321)
     const term = incoterm.match(/^(CFR|CIF|CPT|CIP|CNF)\b/i)?.[1].toUpperCase();
     if (!transport.isRoad && term && fobAt >= 0 && !valueLabels.some(l => !/\b(?:FOB|FCA)\b/.test(l))) {
-      lines.push(`TOTAL ${term} VALUE OF THE GOODS: ${money(amount)}`);
+      lines.push(`TOTAL ${term} VALUE OF THE GOODS${certifyFirst ? " 'VALUE'" : ''}: ${money(amount)}`);
     }
     fobFreightBlock = lines.join('\n');
   } else if (fobFreightRequired) {
@@ -1855,8 +1906,9 @@ export function generateFinalDocumentSet(
   const invoiceTail = [
     [
       invCertifications.map(c => wrapToInvoiceColumn(c).join('\n')).join('\n\n'),
-      fobFreightBlock,
-      invoiceStatements.map(c => wrapToInvoiceColumn(c).join('\n')).join('\n')
+      ...(certifyFirst
+        ? [invoiceStatements.map(c => wrapToInvoiceColumn(c).join('\n')).join('\n'), fobFreightBlock ? `\n${fobFreightBlock}` : '']
+        : [fobFreightBlock, invoiceStatements.map(c => wrapToInvoiceColumn(c).join('\n')).join('\n')])
     ].filter(Boolean).join('\n'),
     customsEntryLine ? `\n${customsEntryLine}` : ''
   ];
@@ -1885,7 +1937,10 @@ export function generateFinalDocumentSet(
   const payToOrderOf = bankPayToText(bank);
 
   // ---- beneficiary certificates (one per LC clause that asks for one) ----
-  const lcRefLabel = lcNumberLabel(mandates.length ? mandateLines.join(' ') : refLines.join(' '));
+  // The LC's own name for its number, from the clause as the LC words it ("L/C NUMBER, DATE, ISSUING BANK'S
+  // NAME ..." -> "L/C NO.", LOL/0204, 0394), not from the printed text, which spells it out in full
+  const mandateRaw = mandates.map(b => clauses.find(c => c.id === b.clauseId)?.verbatimText || '').join(' ');
+  const lcRefLabel = lcNumberLabel(mandates.length ? `${mandateRaw} ${mandateLines.join(' ')}` : refLines.join(' '));
   const lcHeading = `${lcRefLabel} ${lc.lcNumber} DATE ${lcDate}`;
   // The LC's "must appear on all documents" text follows the two reference lines. Its opening is dropped when it
   // only repeats the line above word for word ("DOCUMENTARY CREDIT NUMBER: 411012739444-L DATE 261026, ..." on
@@ -1910,7 +1965,7 @@ export function generateFinalDocumentSet(
   const goodsNarrationFull = goodsBlock.split('\n').join(' ');
   // Sea shipments (LOL/0307, 0454): one heading line in the LC's own words —
   // "MARINE COVER NOTE NO.: RIPLC/... DT: 01.09.2026. L/C NO. 296526060679 DATE 260907"
-  const coverLabel = clauseText.replace(/\s+/g, ' ').match(/\b((?:MARINE|INSURANCE)\s+COVER\s*NOTE\s*(?:NO\b\.?|NUMBER))/i)?.[1].toUpperCase().replace(/\s+/g, ' ').replace(/\bNO$/, 'NO.') || 'INSURANCE COVER NOTE NO.';
+  const coverLabel = clauseText.replace(/\s+/g, ' ').match(/\b((?:(?:MARINE|INSURANCE)\s+)?COVER\s*NOTE\s*(?:NO\b\.?|NUMBER))/i)?.[1].toUpperCase().replace(/\s+/g, ' ').replace(/\bNO$/, 'NO.') || 'INSURANCE COVER NOTE NO.';
   const coverDateLabel = coverNoteMatch?.[0].match(/\b(DTD|DATED|DATE|DT)\b/i)?.[1].toUpperCase() || 'DATE';
   const seaAdviceHeading = [
     coverNote ? `${coverLabel}: ${coverNote}${coverNoteDate ? ` ${coverDateLabel}: ${coverNoteDate}` : ''}.` : '',
@@ -2004,6 +2059,17 @@ export function generateFinalDocumentSet(
     }
     return { address: formatPartyBlock(r.party, country).join('\n'), email: r.email };
   };
+
+  // The applicant's e-mail, wherever the LC gives it ("APPLICANT'S EMAIL ID: x" / "... AND TO THE APPLICANT BY EMAIL-x")
+  const applicantEmailAny = (() => {
+    const direct = clauses.map(cl => cl.verbatimText.match(/APPLICANT'?S?\s+(?:E-?\s*MAIL(?:\s+ID)?|AT)\s*[:\-]?\s*\(?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i)?.[1]).find(Boolean);
+    if (direct) return direct.toLowerCase();
+    for (const cl of clauses) {
+      const hit = parseEmailRecipients(cl.verbatimText).find(r => /^(?:THE\s+)?(?:L\/?C\s+)?APPLICANT\b/i.test(r.party));
+      if (hit) return hit.email.split(';')[0].trim();
+    }
+    return '';
+  })();
 
   const beneficiaryCertificates: BeneficiaryCertFinal[] = [];
   clauses.forEach(c => {
@@ -2119,7 +2185,9 @@ export function generateFinalDocumentSet(
       return;
     }
 
-    if (/COUNTRY\s+OF\s+ORIGIN\s+(?:TO|MUST|SHOULD|SHALL)\s+BE\s+(?:MENTIONED|MARKED|SHOWN|STATED)/i.test(t)) {
+    // A clause that asks for "BENEFICIARY'S CERTIFICATE TO THIS EFFECT" is certified in its own words below
+    // ("COUNTRY OF ORIGIN HAS BEEN MENTIONED CLEARLY ON THE FACE OF GOODS/PACKAGES ...", LOL/0204, 0394)
+    if (/COUNTRY\s+OF\s+ORIGIN\s+(?:TO|MUST|SHOULD|SHALL)\s+BE\s+(?:MENTIONED|MARKED|SHOWN|STATED)/i.test(t) && !/CERTIFICATE\s+TO\s+THIS\s+EFFECT/i.test(t)) {
       beneficiaryCertificates.push(baseCert({
         id: `bc-${key}`, docTitle: 'BENEFICIARY CERTIFICATE', title: `BENEFICIARY CERTIFICATE - COUNTRY OF ORIGIN (${c.id})`,
         clauseRef: c.id, certType: 'country_of_origin',
@@ -2134,6 +2202,67 @@ export function generateFinalDocumentSet(
         id: `bc-${key}`, docTitle: 'PRE-SHIPMENT INSPECTION CERTIFICATE', title: `PRE-SHIPMENT INSPECTION CERTIFICATE (${c.id})`,
         clauseRef: c.id, certType: 'custom',
         text: `WE HEREBY CERTIFY THAT THE GOODS UNDER OUR INVOICE NO. ${draftData.invoiceNo} WERE INSPECTED BY US BEFORE SHIPMENT AND FOUND IN ORDER AS PER ${buyersOrderNo ? `PROFORMA INVOICE NO. ${buyersOrderNo}` : 'THE PROFORMA INVOICE'} AND THE L/C TERMS.`
+      }, c));
+      return;
+    }
+
+    // "THE BENEFICIARY MUST INFORM THE L/C ISSUING BANK THROUGH EMAIL: x ... PARTICULARS OF SHIPMENT MENTIONING OUR
+    // L/C NUMBER, COMMODITY, QUANTITY OF SHIPMENT, AMOUNT, ... COPY OF SUCH ADVICE ... MUST ACCOMPANY" (LOL/0204):
+    // a shipment advice to the issuing bank listing exactly what the clause names, with its e-mail copy
+    const bankEmail = findEmails(t)[0];
+    if (bankEmail && /\b(?:INFORM|ADVISE|SEND)\b.{0,40}\bISSUING\s+BANK\b/i.test(t) && /PARTICULARS\s+OF\s+SHIPMENT|DETAILS\s+OF\s+SHIPMENT|SHIPMENT\s+DETAILS/i.test(t)) {
+      const listed = (t.match(/\bMENTIONING\s+(?:OUR\s+|THE\s+)?(.*?)(?:\.(?!\d)|$)/i)?.[1] || '').split(/\s*,\s*/).map(s => s.trim()).filter(Boolean);
+      const qtyText = `${qty.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pluralUom(qtyUom)}`;
+      let commodity = false;
+      const items = listed.flatMap(label => {
+        const L = label.toUpperCase();
+        if (/COMMODITY|GOODS|DESCRIPTION/.test(L)) { commodity = true; return []; }
+        const value = /L\/?C|CREDIT/.test(L) ? `${lc.lcNumber} DATE ${lcDate}`
+          : /QUANTITY/.test(L) ? qtyText
+          : /AMOUNT|VALUE/.test(L) ? `${currency} ${amount.toFixed(2)}`
+          : /DATE/.test(L) ? formatTradeDate(tdDate, '.')
+          : /PORT\s+OF\s+LOADING/.test(L) ? pol
+          : /PORT\s+OF\s+DISCHARGE|DESTINATION/.test(L) ? pod
+          : /VESSEL/.test(L) ? vesselForDocs
+          : /B\/?L|BILL\s+OF\s+LADING/.test(L) ? tdNo
+          : /CONTAINER/.test(L) ? containerSeal.split(/\s*\/\s*/)[0] || ''
+          : null;
+        return value == null ? [] : [{ label: L, value }];
+      });
+      // the bank with its branch address as the LC writes it elsewhere (notify party / drawee), else the consignee
+      const bankName = (consigneeParty || issuingBankFull).split(/[.,]/)[0].trim().toUpperCase();
+      const bankFull = [...notifyParts, ...clauses.map(cl => cl.verbatimText.replace(/\s+/g, ' ').match(new RegExp(String.raw`${escRe(bankName)}[^()]*?${escRe(country || 'BANGLADESH')}`, 'i'))?.[0] || ''), consigneeParty, issuingBankFull]
+        .filter(p => p && p.toUpperCase().startsWith(bankName))
+        .sort((a, b) => b.length - a.length)[0] || consigneeParty || issuingBankFull;
+      const recip = { address: formatPartyBlock(bankFull, country).join('\n'), email: bankEmail };
+      beneficiaryCertificates.push(baseCert({
+        id: `bc-${key}-advice`, docTitle: 'SHIPMENT ADVICE', title: `SHIPMENT ADVICE TO ISSUING BANK (${c.id})`,
+        clauseRef: c.id, certType: 'shipment_advice_dispatch',
+        recipients: [recip], insuranceCoverNote: coverNote, insuranceCoverNoteDate: coverNoteDate, adviceHeading: [seaAdviceHeading],
+        goodsNarration: commodity ? goodsNarrationFull : '',
+        particulars: items.length ? items : particulars,
+        text: commodity ? 'COMMODITY:' : 'PLEASE NOTE BELOW DETAILS OF SHIPMENT -',
+        postTextInstruction: 'ENCLOSED HEREWITH E-MAIL COPY.'
+      }, c));
+      beneficiaryCertificates.push(emailCopy(`bc-${key}-email`, c, [recip],
+        `SHIPMENT ADVICE FOR OUR INV. NO. ${draftData.invoiceNo}`,
+        `Please find attached herewith shipment advice for our invoice no. ${draftData.invoiceNo}`));
+      return;
+    }
+
+    // "PACKING: GOODS MUST BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING ..." / "PACKING: MUST BE EXPORT STANDARD
+    // SEA WORTHY." — the docs team certifies it on its own beneficiary's certificate (LOL/0204, 0394)
+    if (/^\+?\s*PACKING\s*:/i.test(t) && /\bMUST\s+BE\b/i.test(t)) {
+      const statement = t.replace(/^\+?\s*/, '')
+        .replace(/[\s,]*\bWHICH\s+MUST\s+BE\s+CERTIFIED\b.*$/i, '')
+        .replace(/\bGOODS\s+MUST\s+BE\b/i, 'GOODS HAVE BEEN')
+        .replace(/\bMUST\s+BE\b/i, 'HAS BEEN')
+        .replace(/[.\s]+$/, '')
+        .toUpperCase();
+      beneficiaryCertificates.push(baseCert({
+        id: `bc-${key}`, docTitle: 'BENEFICIARY CERTIFICATE', title: `BENEFICIARY CERTIFICATE - PACKING (${c.id})`,
+        clauseRef: c.id, certType: 'custom',
+        text: `WE HEREBY CERTIFYING THAT IN THIS SHIPMENT ${statement}.`
       }, c));
       return;
     }
@@ -2166,6 +2295,8 @@ export function generateFinalDocumentSet(
         .replace(/\bAT\s+(?=WITHIN\b)/i, '')
         .replace(/\bDAYS\.\s+AFTER\b/i, 'DAYS AFTER')
         .replace(/\s*\/\s*/g, '/')
+        .replace(/\)(?=[A-Z])/gi, ') ')
+        .replace(/\bSHIPMENT(?=BY\b)/i, 'SHIPMENT ')
         .replace(/[.\s]+$/, '')
         .toUpperCase();
       beneficiaryCertificates.push(baseCert({
@@ -2174,6 +2305,15 @@ export function generateFinalDocumentSet(
         text: `WE HEREBY CERTIFY THAT ${statement}.`,
         ...(/NON-?\s*NEGOTIABLE/i.test(statement) ? { postTextInstruction: /COURIER/i.test(statement) ? 'COURIER COPY ENCLOSED' : 'EMAIL COPY ENCLOSED' } : {})
       }, c));
+      // Non-negotiable documents sent "BY EMAIL" without a usable address in the clause ("BY EMAIL." on LOL/0394,
+      // "EMAIL-RUNARIZVIFASHIONS.COM" on LOL/0204): the e-mail copy goes to the applicant's address given elsewhere
+      if (/NON-?\s*NEGOTIABLE/i.test(statement) && /\bE-?\s*MAIL\b/i.test(statement) && !/COURIER/i.test(statement)) {
+        const token = statement.match(/E-?\s*MAIL\s*[:\-.]?\s*([A-Z0-9._-]+\.[A-Z]{2,})\b/i)?.[1].toLowerCase() || '';
+        const email = applicantEmailAny || token;
+        beneficiaryCertificates.push(emailCopy(`bc-${key}-email`, c, [recipientFor({ party: 'APPLICANT', email })],
+          `ONE SET OF NON-NEGOTIABLE DOCUMENTS FOR OUR INV. NO. ${draftData.invoiceNo}`,
+          `Please find attached herewith one set of non-negotiable documents for our invoice no. ${draftData.invoiceNo}.`));
+      }
     }
   });
 

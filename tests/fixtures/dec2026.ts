@@ -175,3 +175,52 @@ export const amendment0394: LCAmendment = {
   ],
   appliedAt: '2026-10-13'
 };
+
+// ---------------------------------------------------------------- LOL/0204 Rizvi Fashions (LC 106626060234, MT799 amendment)
+export const contract0204 = contract('S/0078/26-27', '16-06-2026');
+export const pre0204: PreShipmentInvoiceData = {
+  invoiceNo: 'LOL/0204/26-27',
+  invoiceDate: '31/07/2026',
+  buyersOrderNo: 'S/0078/26-27',
+  otherReference: 'BL No.',
+  consignee: 'TO THE ORDER OF AL-ARAFAH ISLAMI BANK PLC.,\n(BIN NO.000096915-0208)',
+  buyer: 'RIZVI FASHIONS LIMITED\nANWAR JANG ROAD 1 NO.\nKALMA BAZAR, SAVAR\nDHAKA - 1341, BANGLADESH',
+  portOfLoading: 'MUNDRA, INDIA',
+  portOfDischarge: 'CHITTAGONG,BANGLADESH',
+  finalDestination: 'CHITTAGONG,BANGLADESH',
+  countryOfOrigin: 'INDIAN ORIGIN',
+  countryOfFinalDestination: 'BANGLADESH',
+  termsOfDeliveryAndPayment: 'CFR CHATTOGRAM PORT, BANGLADESH(INCOTERMS 2020)\n\nL/C NO.106626060234-P DT. 29.06.2026\n\nAT 90 DAYS FROM THE DATE OF B/L',
+  exporter: LAHOTI,
+  marksAndNos: 'NE 28/1 CH-CMPT\nBCI COTTON\nCARTON NOS :\n1 - 470\nTOTAL GROSS WT :\n23,876.000 KGS\nTOTAL NET WT :\n22560.000 KGS\nCONTAINER NO/SEAL NO :',
+  packageCount: 470,
+  packageKind: 'CARTONS',
+  goodsQuantity: 22560,
+  goodsQuantityUom: 'KGS.',
+  totalAmount: 68808,
+  currency: 'USD',
+  grossWeightKg: 23876,
+  netWeightKg: 22560,
+  freightAmount: 923,
+  insuranceAmount: 0,
+  exchangeRate: 95.45,
+  hsnCode: '52052310',
+  items: [{ description: '100 PERCENT BCI COTTON COMBED COMPACT GREY YARN ON CONES FOR KNITTING\nNE 28/1 CH-CMPT-BCI COTTON', quantity: 22560, uom: 'KG', rate: 3.05, amount: 68808 }]
+} as PreShipmentInvoiceData;
+export const ship0204: ShipmentTransportDetails = {
+  transportDocNo: 'MEDUXW998959',
+  transportDocDate: '08/08/2026',
+  vehicleOrVessel: 'CONTI MAKALU - IV632A',
+  containerSealNo: 'TIIU4540125/40HC',
+  documentsDate: '12.08.2026'
+};
+/** MT799 of 02.07.2026, as the amendment extractor returns it: clause (02) of 46A with the new H.S. codes. */
+export const amendment0204: LCAmendment = {
+  id: 'amd-1',
+  amendmentNo: '1',
+  amendmentDate: '260702',
+  narrative: "2. IN CLAUSE (02) UNDER F46A OF THE LC PLEASE INSERT THE WORDS AS: ''BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10'' WITH THE EXISTING",
+  changes: [{ field: '41D', oldValue: 'ANY BANK OF INDIA BY NEGOTIATION', newValue: 'ANY BANK BY NEGOTIATION', impact: '' }],
+  patchedClauses: [clause('46A', 2, 'MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS REMARKING FOB VALUE AND FREIGHT SEPARATELY CERTIFYING MERCHANDISE IS OF INDIA ORIGIN MENTIONING IRC NO.BA-216085 AND BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10.')],
+  appliedAt: '2026-07-03'
+};

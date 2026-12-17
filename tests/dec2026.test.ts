@@ -4,6 +4,7 @@
 import { lc as lc0307 } from './fixtures/lc0307';
 import { lc as lc0454 } from './fixtures/lc0454';
 import { lc as lc0394 } from './fixtures/lc0394';
+import { lc as lc0204 } from './fixtures/lc0204';
 import * as f from './fixtures/dec2026';
 import { exportDataFromPreShipment, generateFinalDocumentSet } from '../src/lib/documentGenerators';
 import { sampleBankProfiles } from '../src/data/samplePresets';
@@ -65,7 +66,9 @@ eq('0307 BOE invoice date      <- B/L date', d0307.billOfExchange.invoiceDate, '
 eq('0307 COO invoice date      <- B/L date', d0307.certificateOfOrigin.invoiceDate, '25-09-2026');
 eq('0307 marks                 <- count, origin, cartons, weights, container / seal on own lines', d0307.commercialInvoice.lineItems[0].marksAndNos,
   'NE 26/1 CH-CMPT\nBCI COTTON\nCOUNTRY OF ORIGIN: INDIA\nCARTON NOS :\n1 - 470\nTOTAL GROSS WT :\n23,876.000 KGS\nTOTAL NET WT :\n22560.000 KGS\nCONTAINER NO/SEAL NO :\nESGU1685765\nEMCFLL2765');
-has('0307 invoice values       <- FOB + freight separately, closed with the CFR total', desc(d0307), 'FOB VALUE: USD 69592.80\nFREIGHT CHARGE: USD 1020.00\nTOTAL CFR VALUE OF THE GOODS: USD 70612.80');
+has('0307 invoice values       <- certificate first, then FOB / freight / CFR total in the docs team words', desc(d0307),
+  'WE CERTIFY THAT THE MERCHANDISE SUPPLIED ARE\nSTRICTLY IN ACCORDANCE WITH ABOVE STATED PROFORMA\nINVOICE NO. S/0140/26-27 AND MENTIONING FULL ADDRESS OF\nAPPLICANT AND BENEFICIARY.\n\n' +
+  "PRICE OF THE GOODS 'VALUE' (FOB VALUE): USD 69592.80\nFREIGHT CHARGE: USD 1020.00\nTOTAL CFR VALUE OF THE GOODS 'VALUE': USD 70612.80");
 has('0307 packing list         <- 46A.3 gross and net weight of each carton', d0307.packingList.goodsDescriptionVerbatim,
   'GROSS WEIGHT OF THE MERCHANDISE OF EACH CARTON: 50.80 KGS', 'NET WEIGHT OF THE MERCHANDISE OF EACH CARTON: 48.00 KGS');
 eq('0307 packing list label    <- none on the actual', d0307.packingList.copyLabel, '');
@@ -183,6 +186,50 @@ for (const [k, d] of [['0307', d0307], ['0454', d0454], ['0394', d0394]] as cons
   same('date normalising', [toDDMMYYYY('1-2-2026'), toDDMMYYYY('03 Sept 2026')], ['01/02/2026', '03/09/2026']);
 }
 
-console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394): ${passed} checks passed, ${failures.length} failed\n`);
+// ---------------- LOL/0394: certificates the actual set has (B.CERT-KD.docx)
+has('0394 non-nego e-mail copy  <- "BY EMAIL." + applicant e-mail from 46A.4', cert(d0394, '46A.7', 'EMAIL COPY')?.emailDetails?.to, 'msdyeing@gmail.com');
+eq('0394 origin certificate    <- 46A.8 in the clause words', cert(d0394, '46A.8', 'BENEFICIARY CERTIFICATE')?.text,
+  'WE HEREBY CERTIFY THAT COUNTRY OF ORIGIN HAS BEEN MENTIONED CLEARLY ON THE FACE OF GOODS/PACKAGES OF GOODS/POTS/BOX/CONTAINER ETC.');
+eq('0394 packing certificate   <- "PACKING: MUST BE EXPORT STANDARD SEA WORTHY."', d0394.beneficiaryCertificates.find(c => /PACKING/.test(c.title))?.text,
+  'WE HEREBY CERTIFYING THAT IN THIS SHIPMENT PACKING: HAS BEEN EXPORT STANDARD SEA WORTHY.');
+
+// ---------------- LOL/0204 (Al-Arafah Islami Bank, Rizvi Fashions; MT799 amendment inserting H.S. codes)
+{
+  const d = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0204, lc0204, f.contract0204), lc0204, [f.amendment0204], undefined, f.ship0204);
+  const titles = d.beneficiaryCertificates.map(c => `${c.clauseRef} ${c.docTitle}`);
+  eq('0204 certificates          <- 8 pages, as the actual set', titles.join(' | '), [
+    '46A.4 SHIPMENT ADVICE', '46A.4 EMAIL COPY', '46A.7 BENEFICIARY CERTIFICATE', '46A.7 EMAIL COPY',
+    '46A.8 BENEFICIARY CERTIFICATE', '46A.10 SHIPMENT ADVICE', '46A.10 EMAIL COPY', '47A.5 BENEFICIARY CERTIFICATE'
+  ].join(' | '));
+  eq('0204 notify 2              <- "NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH ..."', d.billOfLading.notifyParty2,
+    'AL-ARAFAH ISLAMI BANK PLC.,\nMOTIJHEEL BRANCH, 161,\nRAHMAN MANSION MOTIJHEEL C/A DHAKA-1000, BANGLADESH.');
+  const adv = cert(d, '46A.4', 'SHIPMENT ADVICE');
+  has('0204 advice to insurer     <- "BY MAIL-APGIC AT BDCOM.COM, APGICLHO.UW AT GMAIL.COM"', adv?.recipients?.map(r => `${r.address} ${(r as any).email}`).join(' || '),
+    'ASIA PACIFIC GENERAL INSURANCE COMPANY LTD.', 'apgic@bdcom.com; apgiclho.uw@gmail.com', 'RIZVI FASHIONS LTD.', 'runa@rizvifashions.com');
+  has('0204 advice heading        <- "COVER NOTE NO." + "L/C NO." as the LC words them', adv?.adviceHeading?.join(' '), 'COVER NOTE NO.: APGIC/MB/MC/0466/06/2026', 'L/C NO. 106626060234 DATE 260629');
+  has('0204 non-nego certificate  <- 46A.7', cert(d, '46A.7', 'BENEFICIARY CERTIFICATE')?.text, 'DISPATCHED TO APPLICANT WITHIN 07(SEVEN) WORKING DAYS AFTER SHIPMENT BY EMAIL-RUNARIZVIFASHIONS.COM');
+  eq('0204 non-nego e-mail to    <- applicant e-mail from 46A.4', cert(d, '46A.7', 'EMAIL COPY')?.emailDetails?.to, 'runa@rizvifashions.com');
+  const bank = cert(d, '46A.10', 'SHIPMENT ADVICE');
+  has('0204 advice to issuing bank <- 46A.10 e-mail "(AT)" + the particulars it lists', [bank?.recipients?.[0]?.address, (bank?.recipients?.[0] as any)?.email, ...(bank?.particulars || []).map(p => `${p.label}: ${p.value}`)].join('\n'),
+    'MOTIJHEEL BRANCH', 'opmgr.motijheel@al-arafahbank.com', 'L/C NUMBER: 106626060234 DATE 260629', 'QUANTITY OF SHIPMENT: 22,560.00 KGS',
+    'AMOUNT: USD 68808.00', 'SHIPMENT DATE: 08.08.2026', 'PORT OF LOADING: MUNDRA, INDIA', 'PORT OF DISCHARGE BANGLADESH: CHATTOGRAM PORT, BANGLADESH');
+  eq('0204 packing certificate   <- 47A.5', cert(d, '47A.5', 'BENEFICIARY CERTIFICATE')?.text,
+    'WE HEREBY CERTIFYING THAT IN THIS SHIPMENT PACKING: GOODS HAVE BEEN PACKED IN EXPORT STANDARD SEA WORTHY PACKING TO AVOID DAMAGE/PILFERAGE DURING THE TRANSIT.');
+  eq('0204 order no.             <- the proforma this shipment ships under (S/0078), not the first in 45A', d.commercialInvoice.buyersOrderNo, 'S/0078/26-27');
+  const inv = desc(d);
+  has('0204 description          <- only S/0078 named; quantity before "THE QUANTITY, QUALITY"', inv,
+    'AS PER PROFORMA INVOICE\nNO. S/0078/26-27 DTD.16.06.2026 OF THE BENEFICIARY.\nQUANTITY: 22,560.00 KGS\nTHE QUANTITY, QUALITY');
+  lacks('0204 description          <- no S/0079, no "KGS.S"', inv, 'S/0079', 'KGS.S');
+  has('0204 amendment            <- clause (02) keeps IRC no. with the new H.S. codes', inv, 'IRC NO. BA-216085 AND BANGLADESH HS CODE:5205.23.00 AND', 'INDIA HS CODE: 5205.23.10');
+  lacks('0204 amendment            <- old H.S. codes gone', inv, '5205.24');
+}
+{
+  // An amendment that came back with only the inserted words adds them to the clause instead of replacing it
+  const fragment = { ...f.amendment0204, patchedClauses: [{ ...f.amendment0204.patchedClauses![0], verbatimText: 'BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10' }] };
+  const d = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0204, lc0204, f.contract0204), lc0204, [fragment], undefined, f.ship0204);
+  has('amendment insert fallback <- "INSERT THE WORDS ... WITH THE EXISTING"', d.commercialInvoice.lineItems[0].description, 'IRC NO. BA-216085', 'BANGLADESH HS CODE:5205.23.00');
+}
+
+console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394, 0204): ${passed} checks passed, ${failures.length} failed\n`);
 failures.forEach(x => console.log(`FAIL ${x}\n`));
 process.exit(failures.length ? 1 : 0);

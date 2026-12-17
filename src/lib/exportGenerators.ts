@@ -1115,8 +1115,9 @@ export function generateBillOfLadingPDF(bl: BillOfLadingFinal, bankName?: string
   
   descFull += `\n\nCOMMERCIAL INVOICE NO. ${bl.invoiceNo || ''}\n`;
   descFull += `${bl.freightStatus || 'FREIGHT PREPAID'}\n`;
-  descFull += `BL: ${bl.agentDetailsAtDestination || 'AGENT ADDRESS/TEL/FAX NO. AT DESTINATION PORT'}\n`;
+  // S.B. no. before the three "BL:" lines, as the docs team types them (LOL/0204)
   descFull += `S.B. NO. ${bl.shippingBillNo || '____'} DATE ${bl.shippingBillDate || '_____'}\n`;
+  descFull += `BL: ${bl.agentDetailsAtDestination || 'AGENT ADDRESS/TEL/FAX NO. AT DESTINATION PORT'}\n`;
   if (bl.freeDetentionClause) descFull += `BL: ${bl.freeDetentionClause}\n`;
   descFull += `BL: ${bl.blWeightCheckClause || 'CHECK NET/GR WT/ NO. OF CARTON AS PER SHIPPING BILL'}\n`;
 

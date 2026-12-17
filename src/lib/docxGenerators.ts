@@ -1332,8 +1332,8 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
                       
                       ...createText(`COMMERCIAL INVOICE NO. ${bl.invoiceNo || ''}`),
                       ...createText(bl.freightStatus || 'FREIGHT PREPAID'),
-                      ...createText(`BL: ${bl.agentDetailsAtDestination || 'AGENT ADDRESS/TEL/FAX NO. AT DESTINATION PORT'}`),
                       ...createText(`S.B. NO. ${bl.shippingBillNo || '_____'} DATE ${bl.shippingBillDate || '_____'}`),
+                      ...createText(`BL: ${bl.agentDetailsAtDestination || 'AGENT ADDRESS/TEL/FAX NO. AT DESTINATION PORT'}`),
                       ...(bl.freeDetentionClause ? createText(`BL: ${bl.freeDetentionClause}`) : []),
                       ...createText(`BL: ${bl.blWeightCheckClause || 'CHECK NET/GR WT/ NO. OF CARTON AS PER SHIPPING BILL'}`)
                     ]

@@ -63,10 +63,10 @@ export const BLDescriptionExtras: React.FC<BLDescriptionExtrasProps> = ({ bl, in
           <InlineEditable value={bl.invoiceNo || invoiceNoFallback || ''} onSave={v => onChange('invoiceNo', v)} />
         </div>
         <div className="flex items-center gap-1"><span>FREIGHT:</span>{field('freightStatus')}</div>
-        <div className="flex items-center gap-1"><span>BL:</span>{field('agentDetailsAtDestination')}</div>
         <div className="flex items-center gap-1 flex-wrap">
           <span>S.B. NO.</span>{field('shippingBillNo', '_____')}<span>DATE</span>{field('shippingBillDate', '_____')}
         </div>
+        <div className="flex items-center gap-1"><span>BL:</span>{field('agentDetailsAtDestination')}</div>
         <div className="flex items-center gap-1"><span>BL:</span>{field('freeDetentionClause', 'Double-click to add (sea shipments)')}</div>
         <div className="flex items-center gap-1"><span>BL:</span>{field('blWeightCheckClause')}</div>
       </div>
