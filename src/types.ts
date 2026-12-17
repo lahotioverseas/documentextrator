@@ -196,6 +196,8 @@ export interface LCClause {
 
 export interface LCDetails {
   lcNumber: string;
+  /** Notify parties as the LC reader listed them (B/L clause), a cross-check for the rule-based split */
+  notifyParties?: string[];
   issueDate: string; // e.g. "2026-03-11" or "260311"
   advisingBankRef?: string;
   advisingBank?: {

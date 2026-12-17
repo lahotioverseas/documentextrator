@@ -47,6 +47,7 @@ TAG MAPPING:
   * Extract the COMPLETE verbatim multi-line Applicant Name and Address.
   * In 'applicant.name', put the full company name.
   * In 'applicant.address', put the COMPLETE multi-line address printed under field 50 (factory/office, street, area, postal code, city, country), without the company name. DO NOT omit or truncate any lines.
+  * The address often starts on the name's own line, after a comma: "RIZVI FASHIONS LTD., ANWAR JANG" / "ROAD 1 NO KALMA BAZAR, SAVAR," -> name "RIZVI FASHIONS LTD.", address starts "ANWAR JANG ROAD 1 NO KALMA BAZAR, SAVAR,". Every word after the name belongs to the address.
   * Tax numbers go in 'applicant.bin' / 'applicant.tin' / 'applicant.vat', never in the address. Do not copy text from other fields (e.g. a 47A "VAT REGISTRATION NO(BIN) OF L/C APPLICANT ..." clause) into the address.
   * In 'applicant.country', put the country.
   * In 'applicant.bin', put the BIN number / VAT Registration Number if present.
@@ -83,6 +84,7 @@ TAG MAPPING:
   * 'freightTotal': freight included in the LC amount (e.g. "INCLUDING FREIGHT CHARGE USD 7,000.00" -> 7000).
   * Extract the Sales Contract / proforma number (e.g. 'S/0467/25-26') into 'contractReference' (the first one if several).
 - :51D: Applicant Bank -> 'applicantBank' verbatim with line breaks.
+- Notify parties -> 'notifyParties': from the 46A transport-document clause (B/L, AWB, truck receipt) wording "NOTIFY / NOTIFYING / NOTIFY PARTY ...", one entry per party, in the LC's order. A party named only by its role is the role word: "APPLICANT" or "ISSUING BANK" (also for "US" / "OPENING BANK"). A party written out is copied verbatim with its address and BIN, e.g. ["APPLICANT", "AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH"]. "AND" inside a company name ("PRINTING AND FINISHING LTD.") does not start a new party. Empty array when the LC names no notify party.
 - 46A / 47A clause markers may be letters ("A)", "B)") or zero-padded numbers ("01.", "02."); split on them, number clauses 1,2,3... in order.
 - Contract Reference: Sales contract number referenced in 45A or 46A if present
 - :48: Period for Presentation in Days
@@ -188,6 +190,7 @@ TAG MAPPING:
             }
           },
           applicantBank: { type: Type.STRING },
+          notifyParties: { type: Type.ARRAY, items: { type: Type.STRING } },
           periodForPresentationDays: { type: Type.NUMBER },
           presentationPeriodDays: { type: Type.NUMBER },
           confirmationInstructions: { type: Type.STRING },

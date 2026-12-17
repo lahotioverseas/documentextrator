@@ -158,14 +158,27 @@ export function App() {
     const next = { ...prev, ...patch };
     if (!next.exportDraftData || !next.lcDetails) return patch;
     const docs = generateFinalDocumentSet(next.exportDraftData, next.lcDetails, next.amendments, undefined, next.shipmentDetails);
-    const bl = next.billOfLading && !patch.lcDetails && !patch.exportDraftData
+    const fresh = docs.billOfLading;
+    const kept = next.billOfLading;
+    const bl = kept && !patch.lcDetails && !patch.exportDraftData
       ? {
-          ...next.billOfLading,
-          shippingBillNo: next.shipmentDetails?.shippingBillNo || next.billOfLading.shippingBillNo,
-          shippingBillDate: next.shipmentDetails?.shippingBillDate || next.billOfLading.shippingBillDate,
-          containerSealNos: next.shipmentDetails?.containerSealNo || next.billOfLading.containerSealNos
-        }
-      : docs.billOfLading;
+          // Fields left empty (e.g. by an older generation) are filled from the current rules
+          ...Object.fromEntries(Object.entries(fresh).filter(([k]) => {
+            const v = (kept as any)[k];
+            return v === undefined || v === null || v === '';
+          })),
+          ...Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined && v !== null && v !== '')),
+          // B/L / LR details from stage 4 (typed or read from the uploaded B/L) always flow into the instruction
+          shippingBillNo: next.shipmentDetails?.shippingBillNo || kept.shippingBillNo,
+          shippingBillDate: next.shipmentDetails?.shippingBillDate || kept.shippingBillDate,
+          containerSealNos: next.shipmentDetails?.containerSealNo || kept.containerSealNos,
+          vesselFlightNo: fresh.vesselFlightNo || kept.vesselFlightNo,
+          // marks gain the container / seal nos. unless the clerk already typed them in
+          marksAndNos: next.shipmentDetails?.containerSealNo &&
+            !next.shipmentDetails.containerSealNo.split(/[\/,]/).every(p => (kept.marksAndNos || '').includes(p.trim()))
+            ? fresh.marksAndNos : kept.marksAndNos
+        } as typeof fresh
+      : fresh;
     docs.billOfLading = bl;
     return {
       ...patch,

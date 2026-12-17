@@ -695,6 +695,7 @@ export interface LCIdentifiers {
   tin: string;
   irc: string;
   applicantBin: string;
+  applicantBinLabel?: string;
   issuingBankBin: string;
 }
 
@@ -709,7 +710,8 @@ export function extractLCIdentifiers(lc: LCDetails, clauses: LCClause[] = allLCC
   let roleBankBin = '';
   const bins: string[] = [];
   // "BIN NO.000443918-0101", "BIN-000000063-0002", "(BIN): 000002689-0002", "BIN (BUSINESS IDENTIFICATION NUMBER): 000368453-0103"
-  const binRe = /\bBIN\b\s*\)?\s*(?:\([^)]{0,60}\)\s*)?(?:NO\.?|NUMBER)?\s*[:\-.]?\s*(\d{6,}-\d{2,})/gi;
+  // also "BIN/VAT REG.NO.000478608-0112" (LOL/0204)
+  const binRe = /\bBIN\b\s*\)?\s*(?:\([^)]{0,60}\)\s*)?(?:\/\s*VAT\s*(?:REG(?:ISTRATION)?\.?\s*)?)?(?:NO\.?|NUMBER)?\s*[:\-.]?\s*(\d{6,}-\d{2,})/gi;
   let m: RegExpExecArray | null;
   while ((m = binRe.exec(text))) {
     if (!bins.includes(m[1])) bins.push(m[1]);
@@ -732,11 +734,15 @@ export function extractLCIdentifiers(lc: LCDetails, clauses: LCClause[] = allLCC
   applicantBin = roleApplicant || applicantBin || (lc.applicant?.bin || '').replace(/^BIN\s*(?:NO\.?)?\s*[:\-]?\s*/i, '') || '';
   const issuingBankBin = roleBank || roleBankBin || bins.find(b => b !== applicantBin) || '';
 
+  // The applicant's BIN is labelled as the LC labels it ("BIN/VAT REG.NO." on LOL/0204), else "BIN NO."
+  const applicantBinLabel = applicantBin && new RegExp(String.raw`\bBIN\s*\/\s*VAT\s*REG(?:ISTRATION)?\.?\s*NO\.?\s*[:\-.]?\s*${applicantBin}`, 'i').test(text)
+    ? 'BIN/VAT REG.NO.' : 'BIN NO.';
   return {
     hsCode: hs?.[1] || '',
     tin: tin?.[1] || lc.applicant?.tin || '',
     irc: irc?.[1] || '',
     applicantBin,
+    applicantBinLabel,
     issuingBankBin
   };
 }
@@ -1211,9 +1217,9 @@ function beneficiaryNameOnly(raw: string): string {
   return (m ? m[1] : name).replace(/\.\s*$/, '').trim();
 }
 
-function applicantBlockLines(lc: LCDetails, bin: string, country: string): string[] {
+function applicantBlockLines(lc: LCDetails, bin: string, country: string, binLabel = 'BIN NO.'): string[] {
   const lines = [lc.applicant?.name || '', ...formatAddressLines(applicantAddress(lc), country)].filter(Boolean);
-  if (bin) lines.push(`BIN NO. ${bin}`);
+  if (bin) lines.push(`${binLabel} ${bin}`);
   return lines;
 }
 
@@ -1226,52 +1232,79 @@ function findConsigneeParty(clauses: LCClause[]): string {
   return '';
 }
 
-const COMPANY_SUFFIX = /\b(?:PLC|LTD|LIMITED|BANK|N\.A|INC|LLC|GMBH|APPLICANT)\b/i;
+const COMPANY_SUFFIX = /\b(?:PLC|LTD|LIMITED|BANK|N\.A|INC|LLC|GMBH|CO\.|COMPANY|CORPORATION|CORP|APPLICANT)\b/i;
+
+// A notify party named by its role in the credit; "US" / "OPENING BANK" are the issuing bank
+const ROLE = String.raw`(?:THE\s+)?(?:L\/?C\s+|CREDIT\s+)?(ISSUING\s+BANK|OPENING\s+BANK|APPLICANT|US)`;
+const ROLE_ONLY = new RegExp(String.raw`^${ROLE}(?:\s*\(?\s*WITH\s+(?:FULL\s+|THEIR\s+|ITS\s+)?(?:NAME\s+AND\s+)?ADDRESS(?:ES)?\s*\)?)?[\s.,;:]*$`, 'i');
+const ROLE_START = new RegExp(String.raw`^${ROLE}(?=[\s.,;:()]|$)`, 'i');
+const roleName = (r: string) => (/APPLICANT/i.test(r) ? 'APPLICANT' : 'ISSUING BANK');
+
+/** Text that is a whole party: a role ("APPLICANT"), or a name carrying a company word (LTD, PLC, BANK ...). */
+function isParty(text: string): boolean {
+  const t = text.trim().replace(/^[\s,;:\-]+|[\s,;:]+$/g, '');
+  return ROLE_ONLY.test(t) || (COMPANY_SUFFIX.test(t) && !/^\W*$/.test(t));
+}
+/** Text that starts a new party: a role, or a company name ending within its first eight words. */
+function startsParty(text: string): boolean {
+  const t = text.trim();
+  if (ROLE_START.test(t)) return true;
+  const name = t.split(/[,\n(]/)[0];
+  return COMPANY_SUFFIX.test(name) && name.split(/\s+/).length <= 8 && !/^(?:\d|ROAD|STREET|HOUSE|PLOT|FLOOR|BLOCK|SECTOR)\b/i.test(name);
+}
 
 /**
- * "NOTIFY LIBERTY KNITWEAR LTD., G-88/1, ... AND SHAHJALAL ISLAMI BANK PLC, CTSD - GULSHAN HUB ..." holds two
- * parties. Split at an AND only when the text before it already holds a whole party and the words after it
- * are a company name, so "M.S. DYEING, PRINTING AND FINISHING LTD" stays one party.
+ * The notify parties in one "NOTIFY ..." text, split at every AND / & / AS WELL AS / ALSO that stands between two
+ * whole parties: "APPLICANT AND ISSUING BANK", "APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH ..."
+ * (LOL/0204), "LIBERTY KNITWEAR LTD., G-88/1 ... AND SHAHJALAL ISLAMI BANK PLC, ..." (0307), while "M S DYEING
+ * PRINTING AND FINISHING LTD." (0394) or an address "ROAD 1 AND 2" stays in one piece.
  */
-function splitPartiesOnAnd(text: string): string[] {
-  const re = /\s+(?:AND|&)\s+/gi;
+function splitNotifyText(text: string): string[] {
+  const re = /\s*(?:\bAND\b|&|\bAS\s+WELL\s+AS\b|\bALSO\b|,)\s*(?:TO\s+)?(?:THE\s+)?/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const left = text.slice(0, m.index);
     const right = text.slice(m.index + m[0].length);
-    const rightName = right.split(/[,\n]/)[0];
-    if (COMPANY_SUFFIX.test(left) && /[,\n]/.test(left) && COMPANY_SUFFIX.test(rightName) && rightName.split(/\s+/).length <= 8) {
-      return [left, ...splitPartiesOnAnd(right)];
+    // a comma ends a party only after a role ("APPLICANT, ISSUING BANK AND ..."); after a name it opens the address
+    const comma = m[0].trim().startsWith(',');
+    if (left.trim() && right.trim() && (comma ? ROLE_ONLY.test(left.trim()) : isParty(left)) && startsParty(right)) {
+      return [left, ...splitNotifyText(right)];
     }
   }
   return [text];
 }
 
-const ROLE = String.raw`(?:THE\s+)?(?:L\/?C\s+)?(ISSUING\s+BANK|APPLICANT)`;
+/** Kept for the notify / consignee texts that list parties without the word NOTIFY. */
+function splitPartiesOnAnd(text: string): string[] {
+  return splitNotifyText(text);
+}
 
-function findNotifyParts(clauses: LCClause[]): string[] {
-  const c = clauses.find(cl => /NOTIFY/i.test(cl.verbatimText));
+/** The clause that names the notify parties: the transport-document clause first, else any clause with NOTIFY. */
+function notifyClause(clauses: LCClause[]): LCClause | undefined {
+  const withNotify = clauses.filter(cl => /\bNOTIFY(?:ING)?\b/i.test(cl.verbatimText));
+  return withNotify.find(cl => /BILL\s+OF\s+LADING|\bB\/L\b|AIR\s*WAY\s*BILL|\bAWB\b|TRUCK|LORRY|ROAD\s+(?:TRANSPORT|CONSIGNMENT)|TRANSPORT\s+DOCUMENT|RAILWAY\s+RECEIPT|CARGO\s+RECEIPT|CONSIGNMENT\s+NOTE/i.test(cl.verbatimText))
+    || withNotify[0];
+}
+
+export function findNotifyParts(clauses: LCClause[]): string[] {
+  const c = notifyClause(clauses);
   if (!c) return [];
   const flat = c.verbatimText.replace(/\s+/g, ' ');
+  const tidy = (parts: string[]) => parts
+    .map(p => p.replace(/^[\s,;:\-]+|[\s,;]+$/g, '').replace(/^(?:AND|&)\s+/i, '').trim())
+    .filter(p => p.length > 1)
+    .map(p => (ROLE_ONLY.test(p) ? roleName(p) : p));
   // "MARKED APPLICANT AND ISSUING BANK WITH ADDRESS AS NOTIFY PARTY"
-  const asNotify = new RegExp(String.raw`\b${ROLE}(?:\s+AND\s+${ROLE})?(?:\s+WITH\s+(?:FULL\s+)?ADDRESS(?:ES)?)?\s+AS\s+NOTIFY`, 'i').exec(flat);
-  if (asNotify) return [asNotify[1], asNotify[2]].filter(Boolean).map(r => r.toUpperCase().replace(/\s+/g, ' '));
-  const after = c.verbatimText.slice(c.verbatimText.search(/NOTIFY/i))
-    .replace(/^NOTIFY(?:ING)?\s*(?:PART(?:Y|IES))?\s*[:\-]*\s*/i, '')
+  const asNotify = new RegExp(String.raw`\b${ROLE}(?:\s+(?:AND|&)\s+${ROLE})?(?:\s+WITH\s+(?:FULL\s+)?ADDRESS(?:ES)?)?\s+AS\s+NOTIFY`, 'i').exec(flat);
+  if (asNotify) return [asNotify[1], asNotify[2]].filter(Boolean).map(roleName);
+  const after = c.verbatimText.slice(c.verbatimText.search(/\bNOTIFY/i))
+    .replace(/^NOTIFY(?:ING)?\s*(?:PART(?:Y|IES))?\s*(?:IS|ARE|AS|TO\s+BE)?\s*[:\-]*\s*/i, '')
     // the clause often goes on with other B/L requirements after the notify address
-    .split(/[\s,.]+(?=(?:MARKED|SHOWING|INDICATING|BEARING)\b|AND\s+MUST\b)/i)[0];
-  const roles = new RegExp(String.raw`^${ROLE}(?:\s+AND\s+${ROLE})?\.?$`, 'i').exec(after.trim())
-    || new RegExp(String.raw`^${ROLE}\s+AND\s+${ROLE}\b`, 'i').exec(after.trim());
-  if (roles) return [roles[1], roles[2]].filter(Boolean).map(r => r.toUpperCase().replace(/\s+/g, ' '));
-  // "NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION ..." (LOL/0204):
-  // the applicant, then a second party written out in full
-  const roleThenParty = new RegExp(String.raw`^${ROLE}\s+AND\s+(?!${ROLE})(.{10,})$`, 'i').exec(after.trim());
-  if (roleThenParty) return [roleThenParty[1].toUpperCase().replace(/\s+/g, ' '), roleThenParty[3].replace(/[\s,;]+$/, '').trim()];
-  return after
-    .split(/\(\s*(?:i{1,3}|iv|v|[a-d]|[1-4])\s*\)/i)
-    .flatMap(p => splitPartiesOnAnd(p))
-    .map(p => p.replace(/^[\s,;:\-]+|[\s,;]+$/g, '').replace(/^AND\s+/i, '').trim())
-    .filter(p => p.length > 2);
+    .split(/[\s,.]+(?=(?:MARKED|SHOWING|INDICATING|BEARING|EVIDENCING|STATING)\b|AND\s+MUST\b|AND\s+(?:SHOULD|SHALL)\b)/i)[0]
+    .replace(/[.\s]+$/, '');
+  // "(i) APPLICANT, (ii) SONALI BANK PLC. ..." / "1) ... 2) ..." numbered parties, each then split on AND
+  const numbered = after.split(/\(\s*(?:i{1,3}|iv|v|[a-d]|[1-4])\s*\)|(?:^|\s)(?:[1-4]|[A-D])\)\s+/i);
+  return tidy(numbered.flatMap(p => splitNotifyText(p.replace(/^[\s,;:\-]+|[\s,;]+$/g, ''))));
 }
 
 function destinationCountry(lc: LCDetails): string {
@@ -1657,7 +1690,7 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-17.1';
+export const DOC_GENERATOR_VERSION = '2026-12-17.3';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1723,6 +1756,8 @@ export function generateFinalDocumentSet(
   const finalInvoiceDate = !transport.isRoad && tdNo && tdDate ? formatTradeDate(tdDate, '/') : draftData.invoiceDate;
   const docsDate = shipment?.documentsDate || tdDate || finalInvoiceDate;
   const vesselForDocs = transport.isRoad ? 'BY ROAD' : (shipment?.vehicleOrVessel || draftData.vesselFlightNo || '');
+  // The sea B/L is in when its number is known (stage 4, typed or uploaded)
+  const blKnown = !!tdNo && !transport.isRoad;
 
   // ---- LC-driven wording ----
   const originCountry = originCountryOf(draftData.countryOfOrigin) || 'INDIA';
@@ -1794,8 +1829,13 @@ export function generateFinalDocumentSet(
   const consignee = buildLcConsignee(lc, clauses);
   const issuingBankFull = issuingBankFullAddress(lc, consigneeParty);
 
-  const applicantBlock = applicantBlockLines(lc, ids.applicantBin, country).join('\n');
-  const notifyParts = findNotifyParts(clauses);
+  const applicantBlock = applicantBlockLines(lc, ids.applicantBin, country, ids.applicantBinLabel).join('\n');
+  // The LC's own split, checked against the LC reader's list: when the reader found more parties in the notify
+  // clause (a wording the rules do not know yet), its list is used, so Notify 2 is never silently dropped
+  const ruleNotify = findNotifyParts(clauses);
+  const aiNotify = (lc.notifyParties || []).map(p => String(p || '').trim()).filter(Boolean)
+    .map(p => (/^(?:THE\s+)?(?:L\/?C\s+)?APPLICANT\.?$/i.test(p) ? 'APPLICANT' : /^(?:THE\s+)?(?:L\/?C\s+)?(?:ISSUING|OPENING)\s+BANK\.?$|^US\.?$/i.test(p) ? 'ISSUING BANK' : p));
+  const notifyParts = aiNotify.length > ruleNotify.length ? aiNotify : ruleNotify;
   const notifyBlocks = notifyParts.map(p => {
     if (/^(?:THE\s+)?(?:L\/?C\s+)?APPLICANT\b/i.test(p)) return applicantBlock;
     // "MARKED APPLICANT AND ISSUING BANK WITH ADDRESS AS NOTIFY PARTY" asks for the address only (LOL/0307);
@@ -2487,12 +2527,13 @@ export function generateFinalDocumentSet(
       notifyParty1VatBin: '',
       notifyParty2: notify2,
       notifyParty2VatBin: '',
-      // An instruction to the line: vessel and container are not known to it yet (LOL/0307, 0394 instructions)
-      vesselFlightNo: '',
+      // An instruction to the line: vessel and container are not known to it yet (LOL/0307, 0394 instructions).
+      // Once the B/L is in (uploaded or typed in stage 4), its vessel and container are shown as well.
+      vesselFlightNo: blKnown ? vesselForDocs : '',
       portOfLoading: pol,
       portOfDischarge: pod,
       finalDestination: finalDest,
-      marksAndNos: blMarks,
+      marksAndNos: blKnown ? marks : blMarks,
       packagesCountAndKind: pkgDisplay,
       goodsDescription: mandates.length
         ? [goodsBlock, ...refAndMandate, ...packingStatements.filter(l => /TOTAL\s+GROSS\s+WEIGHT/i.test(l))].join('\n')
@@ -2500,7 +2541,7 @@ export function generateFinalDocumentSet(
       referencesInDescription: mandates.length > 0,
       totalGrossWtKg: grossWt,
       totalNetWtKg: netWt,
-      containerSealNos: '',
+      containerSealNos: blKnown ? containerSeal : '',
       freightStatus: /FREIGHT\s+COLLECT/i.test(clauseText) ? 'FREIGHT COLLECT' : 'FREIGHT PREPAID',
       shippingBillNo: shipment?.shippingBillNo || '',
       shippingBillDate: shipment?.shippingBillDate || '',

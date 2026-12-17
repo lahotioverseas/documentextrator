@@ -72,8 +72,14 @@ has('0307 invoice values       <- certificate first, then FOB / freight / CFR to
 has('0307 packing list         <- 46A.3 gross and net weight of each carton', d0307.packingList.goodsDescriptionVerbatim,
   'GROSS WEIGHT OF THE MERCHANDISE OF EACH CARTON: 50.80 KGS', 'NET WEIGHT OF THE MERCHANDISE OF EACH CARTON: 48.00 KGS');
 eq('0307 packing list label    <- none on the actual', d0307.packingList.copyLabel, '');
-eq('0307 B/L instruction vessel <- blank (sent before the B/L)', d0307.billOfLading.vesselFlightNo, '');
-lacks('0307 B/L instruction marks <- no container / seal yet', d0307.billOfLading.marksAndNos, 'ESGU1685765');
+{
+  // Before the B/L: the instruction has no vessel or container; once the B/L is in (typed / uploaded) it shows them
+  const before = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0307, lc0307, f.contract0307), lc0307, [], undefined, { transportDocNo: '', transportDocDate: '' });
+  eq('0307 B/L instruction vessel <- blank before the B/L', before.billOfLading.vesselFlightNo, '');
+  lacks('0307 B/L instruction marks <- no container / seal before the B/L', before.billOfLading.marksAndNos, 'ESGU1685765');
+  eq('0307 B/L instruction vessel <- from the B/L once it is in', d0307.billOfLading.vesselFlightNo, 'EVER ETHIC VOY NO: 185E');
+  has('0307 B/L instruction marks <- container / seal once the B/L is in', [d0307.billOfLading.marksAndNos, d0307.billOfLading.containerSealNos].join(' '), 'ESGU1685765', 'EMCFLL2765');
+}
 lacks('0307 B/L description      <- no per-carton weights', d0307.billOfLading.goodsDescription, 'EACH CARTON');
 lacks('0307 notify 2             <- "ISSUING BANK WITH ADDRESS": address only, no BIN', d0307.billOfLading.notifyParty2, 'BIN');
 has('0307 BOE header           <- 46A.1 "MENTIONING L/C NUMBER AND L/C ISSUE DATE"', d0307.billOfExchange.headerText, 'L/C NUMBER : 296526060679 L/C ISSUE DATE : 260907');
@@ -201,7 +207,9 @@ eq('0394 packing certificate   <- "PACKING: MUST BE EXPORT STANDARD SEA WORTHY."
     '46A.4 SHIPMENT ADVICE', '46A.4 EMAIL COPY', '46A.7 BENEFICIARY CERTIFICATE', '46A.7 EMAIL COPY',
     '46A.8 BENEFICIARY CERTIFICATE', '46A.10 SHIPMENT ADVICE', '46A.10 EMAIL COPY', '47A.5 BENEFICIARY CERTIFICATE'
   ].join(' | '));
-  eq('0204 notify 2              <- "NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH ..."', d.billOfLading.notifyParty2,
+  eq('0204 notify 1              <- LC 50 in full + "BIN/VAT REG.NO." as 47A words it', d.billOfLading.notifyParty1,
+    'RIZVI FASHIONS LTD.\nANWAR JANG ROAD 1 NO KALMA BAZAR, SAVAR,\nDHAKA- 1341 BANGLADESH.\nBIN/VAT REG.NO. 000478608-0112');
+  eq('0204 notify 2             <- "NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH ..."', d.billOfLading.notifyParty2,
     'AL-ARAFAH ISLAMI BANK PLC.,\nMOTIJHEEL BRANCH, 161,\nRAHMAN MANSION MOTIJHEEL C/A DHAKA-1000, BANGLADESH.');
   const adv = cert(d, '46A.4', 'SHIPMENT ADVICE');
   has('0204 advice to insurer     <- "BY MAIL-APGIC AT BDCOM.COM, APGICLHO.UW AT GMAIL.COM"', adv?.recipients?.map(r => `${r.address} ${(r as any).email}`).join(' || '),

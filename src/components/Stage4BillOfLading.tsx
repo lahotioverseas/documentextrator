@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BillOfLadingFinal,
   LCDetails,
@@ -104,6 +104,8 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
   onProceedToStage5
 }) => {
   const [bl, setBl] = useState<BillOfLadingFinal>(billOfLading);
+  // The instruction is rebuilt when the B/L / LR details change (typed or uploaded): show the new one
+  useEffect(() => { setBl(billOfLading); }, [billOfLading]);
 
   const [ship, setShip] = useState<ShipmentTransportDetails>(shipmentDetails || EMPTY_SHIPMENT);
   const commitShip = (patch: Partial<ShipmentTransportDetails>) => {
@@ -211,7 +213,7 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="text-xs text-slate-700">
               <span className="font-bold">Upload B/L / LR (optional)</span>
-              <span className="text-slate-500"> — reads the B/L or LR no. &amp; date, vessel &amp; voyage or truck no., and container / seal nos.</span>
+              <span className="text-slate-500"> — reads the B/L or LR no. &amp; date, vessel &amp; voyage or truck no., and container / seal nos. They go on this instruction and on every final document.</span>
             </div>
             <label className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 ${docBusy ? 'bg-slate-300 text-slate-600' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'}`}>
               {docBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}

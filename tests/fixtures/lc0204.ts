@@ -25,10 +25,10 @@ export const lc = {
   "expiryPlace": "INDIA",
   "applicant": {
     "name": "RIZVI FASHIONS LTD.",
-    "address": "ROAD 1 NO KALMA BAZAR, SAVAR,\nDHAKA- 1341 BANGLADESH",
+    "address": "ANWAR JANG ROAD 1 NO KALMA BAZAR, SAVAR, DHAKA- 1341 BANGLADESH",
     "country": "BANGLADESH",
-    "bin": null,
-    "tin": null,
+    "bin": "000478608-0112",
+    "tin": "249030670259",
     "vat": null
   },
   "beneficiary": {
