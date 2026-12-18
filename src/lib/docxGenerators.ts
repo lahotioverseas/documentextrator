@@ -1308,7 +1308,7 @@ export async function generateBillOfLadingDOCX(bl: BillOfLadingFinal, bankName?:
                       ...createText(bl.marksAndNos || ''),
                       ...(bl.totalGrossWtKg && !/GROSS\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL GROSS WT:\n${formatKgs(bl.totalGrossWtKg)}`) : []),
                       ...(bl.totalNetWtKg && !/NET\s*WT/i.test(bl.marksAndNos || '') ? createText(`TOTAL NET WT:\n${formatKgs(bl.totalNetWtKg)}`) : []),
-                      ...(bl.containerSealNos && !(bl.marksAndNos || '').includes(bl.containerSealNos) ? createText(`CONTAINER NO/SEAL NO: ${bl.containerSealNos}`) : [])
+                      ...(bl.containerSealNos && !bl.containerSealNos.split(/\s*[\/,]\s*/).filter(Boolean).every(p => (bl.marksAndNos || '').includes(p)) ? createText(`CONTAINER NO/SEAL NO: ${bl.containerSealNos}`) : [])
                     ]
                   }),
                   new TableCell({

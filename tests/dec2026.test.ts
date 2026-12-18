@@ -5,6 +5,7 @@ import { lc as lc0307 } from './fixtures/lc0307';
 import { lc as lc0454 } from './fixtures/lc0454';
 import { lc as lc0394 } from './fixtures/lc0394';
 import { lc as lc0204 } from './fixtures/lc0204';
+import { lc as lc0457 } from './fixtures/lc0457';
 import * as f from './fixtures/dec2026';
 import { exportDataFromPreShipment, generateFinalDocumentSet } from '../src/lib/documentGenerators';
 import { sampleBankProfiles } from '../src/data/samplePresets';
@@ -238,6 +239,50 @@ eq('0394 packing certificate   <- "PACKING: MUST BE EXPORT STANDARD SEA WORTHY."
   has('amendment insert fallback <- "INSERT THE WORDS ... WITH THE EXISTING"', d.commercialInvoice.lineItems[0].description, 'IRC NO. BA-216085', 'BANGLADESH HS CODE:5205.23.00');
 }
 
-console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394, 0204): ${passed} checks passed, ${failures.length} failed\n`);
+{
+  // LOL/0457 Sam Ree Dyeing, Dhaka Bank LC 141626230085 + 1st amendment: the client's full set "LOL-0457 FULL SET FOR AI PREPRATION"
+  const d = generateFinalDocumentSet(exportDataFromPreShipment(f.pre0457, lc0457, f.contract0457), lc0457, [f.amendment0457], sampleBankProfiles.find(b => b.id === 'yes-in'), f.ship0457);
+  const bl = d.billOfLading;
+  eq('0457 notify 1              <- LC 50 + "CONTINUATION OF F50: FACTORY ..." from 47A, BIN in the description instead', bl.notifyParty1,
+    'SAM REE DYEING (BD) LTD\n68/1, GULSHAN AVENUE, GULSHAN-1\nDHAKA-1212, BANGLADESH\nFACTORY: MOUZA-1248-268, PLOT-395-393, GHORASHAL,\nDIST.NORSHINGDI, BANGLADESH.');
+  eq('0457 notify 2              <- "AND LC ISSUING BANK: DHAKA BANK PLC., ... PLOT NO.7 SE(D) ..." without the label, address whole', bl.notifyParty2,
+    'DHAKA BANK PLC.,\nGULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE, GULSHAN-1,\nDHAKA-1212, BANGLADESH.');
+  eq('0457 buyer                 <- same as notify 1', d.commercialInvoice.buyerIfOtherThanConsignee, bl.notifyParty1);
+  eq('0457 port of loading       <- terminal "GTI" on the pre-shipment invoice', d.commercialInvoice.portOfLoading, 'NHAVA SHEVA, INDIA');
+  const inv = desc(d);
+  has('0457 description          <- every 47A / 46A "MUST APPEAR" text, in LC order', inv,
+    'PROFORMA INVOICE NO. S/0228/26-27 DATED 30.09.2026\nLETTER OF CREDIT NUMBER 141626230085 DATE 261025\nIRC NO. BA-0168972, ISSUING BANK BIN NO. 000000521-0002\nAND IMPORT UNDER BONDED WAREHOUSE SYSTEM\nAPPLICANT FULL NAME & ADDRESS: SAM REE DYEING (BD) LTD',
+    'FACTORY: MOUZA-1248-268', 'TIN NO. 296931280595\nBIN/VAT REG NO. 000901658-0310\nTHESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY.\nCOUNTRY OF ORIGIN: INDIA');
+  has('0457 invoice values       <- "PRICE OF THE GOODS AND FREIGHT CHARGES SEPARATELY"', inv,
+    'PRICE OF THE GOODS (FOB VALUE): USD 58575.51\nFREIGHT CHARGES: USD 1150.00\nTOTAL CFR VALUE: USD 59725.51');
+  has('0457 invoice certification <- 46A.10 below the values, proforma named; packing last', inv,
+    'TOTAL CFR VALUE: USD 59725.51\n\nWE HEREBY CERTIFY THAT THE QUANTITY', 'ABOVE\nPROFORMA INVOICE NO. S/0228/26-27 DATED 30.09.2026.\n\nPACKING MUST BE EXPORT STANDARD.');
+  lacks('0457 description          <- H.S. code once, no "CONTINUATION IN FIELD 47A", amended BIN only', inv, 'H.S. CODE NO.', 'CONTINUATION', '000901658-0306');
+  has('0457 packing list         <- packing requirement', d.packingList.goodsDescriptionVerbatim, 'COUNTRY OF ORIGIN: INDIA', 'PACKING MUST BE EXPORT STANDARD.');
+  has('0457 B/E header           <- H.S. codes written in where the goods are not shown', d.billOfExchange.headerText,
+    'IRC NO. BA-0168972, H.S. CODE: 5205.34.00(IMPORTER), 5205.34.10(EXPORTER), ISSUING BANK BIN NO. 000000521-0002', 'COUNTRY OF ORIGIN: INDIA');
+  const titles = d.beneficiaryCertificates.map(c => `${c.clauseRef} ${c.docTitle}`);
+  eq('0457 certificates          <- the actual set\'s pages', titles.join(' | '), [
+    '46A.5 BENEFICIARY CERTIFICATE', '46A.7 BENEFICIARY CERTIFICATE', '46A.8 BENEFICIARY CERTIFICATE', '46A.8 EMAIL COPY',
+    '46A.9 SHIPMENT ADVICE', '46A.9 EMAIL COPY', '46A.10 BENEFICIARY CERTIFICATE', '47A.4 BENEFICIARY CERTIFICATE', '47A.7 BENEFICIARY CERTIFICATE'
+  ].join(' | '));
+  eq('0457 46A.7 certificate     <- "A CERTIFICATE IN THIS EFFECT"', cert(d, '46A.7', 'BENEFICIARY CERTIFICATE')?.text,
+    'WE HEREBY CERTIFY THAT COUNTRY OF ORIGIN HAS BEEN MENTIONED/PRINTED ON THE CONTAINER/PACKAGES OF GOODS.');
+  eq('0457 non-nego certificate  <- "MUST SEND ... BY COURIER OR E-MAIL (x) WITHIN 07 (SEVEN) DAYS"', cert(d, '46A.8', 'BENEFICIARY CERTIFICATE')?.text,
+    "WE HEREBY CONFIRMING THAT ONE COMPLETE SET OF NON-NEGOTIABLE DOCUMENTS TO APPLICANT'S HEAD OFFICE: 68/1, GULSHAN AVENUE, GULSHAN-1, DHAKA, BANGLADESH BY E-MAIL (SUPPLYCHAIN@UNIONGROUP.COM) HAS BEEN SENT WITHIN 07 (SEVEN) DAYS FROM THE DATE OF SHIPMENT.");
+  eq('0457 non-nego e-mail to    <- address in brackets', cert(d, '46A.8', 'EMAIL COPY')?.emailDetails?.to, 'supplychain@uniongroup.com');
+  const adv = cert(d, '46A.9', 'SHIPMENT ADVICE');
+  eq('0457 advice recipients     <- applicant first, then the insurer the clause names', adv?.recipients?.map(r => `${r.address.split('\n')[0]} <${(r as any).email}>`).join(' || '),
+    'SAM REE DYEING (BD) LTD <supplychain@uniongroup.com> || PARAMOUNT INSURANCE COMPANY LIMITED, <picl@paramountgroupbd.com>');
+  has('0457 advice particulars   <- FOB value, Nhava Sheva', adv?.particulars?.map(p => `${p.label}: ${p.value}`).join(' | '), 'INVOICE AMOUNT: USD 59725.51 ( FOB VALUE: USD 58575.51)', 'PORT OF LOADING: NHAVA SHEVA, INDIA');
+  has('0457 advice heading       <- cover note + "L/C NO." from "OUR LC NO. AND DATE MUST APPEAR"', adv?.adviceHeading?.join(' '), 'PRM/PB/MC-96877/10/2026', 'L/C NO. 141626230085 DATE 261025');
+  has('0457 46A.10 certificate   <- certify-on-invoice as a document of its own', cert(d, '46A.10', 'BENEFICIARY CERTIFICATE')?.text, 'WE HEREBY CONFIRM THAT THE QUANTITY, QUALITY, UNIT PRICES', 'PROFORMA INVOICE NO. S/0228/26-27 DATED 30.09.2026.');
+  eq('0457 47A.4 certificate     <- goods statement', cert(d, '47A.4', 'BENEFICIARY CERTIFICATE')?.text, 'WE HEREBY CONFIRM THAT THESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY.');
+  eq('0457 47A.7 certificate     <- "MUST BE EXPORT STANDARD" kept as worded', cert(d, '47A.7', 'BENEFICIARY CERTIFICATE')?.text, 'WE HEREBY CERTIFY THAT PACKING MUST BE EXPORT STANDARD.');
+  has('0457 certificate footer   <- L/C NO. once, then the mandated texts', d.beneficiaryCertificates[0].footnoteDetails, 'INVOICE NO. LOL/0457/26-27\nL/C NO. 141626230085 DATE 261025\nIRC NO. BA-0168972');
+  has('0457 COO                  <- origin certified, packing requirement', d.certificateOfOrigin.goodsDescription, 'PACKING MUST BE EXPORT STANDARD.', 'THE MERCHANDISE ARE OF INDIA ORIGIN.');
+}
+
+console.log(`\nDec 2026 sets (LOL/0307, 0454, 0394, 0204, 0457): ${passed} checks passed, ${failures.length} failed\n`);
 failures.forEach(x => console.log(`FAIL ${x}\n`));
 process.exit(failures.length ? 1 : 0);

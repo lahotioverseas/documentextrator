@@ -1098,7 +1098,8 @@ export function generateBillOfLadingPDF(bl: BillOfLadingFinal, bankName?: string
   let marksStr = bl.marksAndNos || '';
   if (bl.totalGrossWtKg && !/GROSS\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL GROSS WT:\n${formatKgs(bl.totalGrossWtKg)}`;
   if (bl.totalNetWtKg && !/NET\s*WT/i.test(marksStr)) marksStr += `\n\nTOTAL NET WT:\n${formatKgs(bl.totalNetWtKg)}`;
-  if (bl.containerSealNos && !marksStr.includes(bl.containerSealNos)) marksStr += `\n\nCONTAINER NO/SEAL NO: \n${bl.containerSealNos}`;
+  // the marks already list the container and seal no. on lines of their own once the B/L is in (LOL/0457)
+  if (bl.containerSealNos && !bl.containerSealNos.split(/\s*[\/,]\s*/).filter(Boolean).every(p => marksStr.includes(p))) marksStr += `\n\nCONTAINER NO/SEAL NO: \n${bl.containerSealNos}`;
   
   const blFont = doc.getFontSize();
   const marksLines = fitMarksLines(doc, marksStr, 38);

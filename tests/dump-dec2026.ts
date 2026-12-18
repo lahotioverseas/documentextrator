@@ -1,8 +1,9 @@
-// Prints the generated documents for the Dec 2026 comparison shipments. Run: npx tsx tests/dump-dec2026.ts [0307|0454|0394|0204]
+// Prints the generated documents for the Dec 2026 comparison shipments. Run: npx tsx tests/dump-dec2026.ts [0307|0454|0394|0204|0457]
 import { lc as lc0307 } from './fixtures/lc0307';
 import { lc as lc0454 } from './fixtures/lc0454';
 import { lc as lc0394 } from './fixtures/lc0394';
 import { lc as lc0204 } from './fixtures/lc0204';
+import { lc as lc0457 } from './fixtures/lc0457';
 import * as f from './fixtures/dec2026';
 import { exportDataFromPreShipment, generateFinalDocumentSet, blExtraLines } from '../src/lib/documentGenerators';
 import { sampleBankProfiles } from '../src/data/samplePresets';
@@ -11,7 +12,8 @@ const sets = {
   '0307': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0307, lc0307, f.contract0307), lc0307, [], undefined, f.ship0307),
   '0454': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0454, lc0454, f.contract0454), lc0454, [], undefined, f.ship0454),
   '0394': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0394, lc0394, f.contract0394), lc0394, [f.amendment0394], sampleBankProfiles.find(b => b.id === 'yes-in'), f.ship0394),
-  '0204': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0204, lc0204, f.contract0204), lc0204, [f.amendment0204], undefined, f.ship0204)
+  '0204': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0204, lc0204, f.contract0204), lc0204, [f.amendment0204], undefined, f.ship0204),
+  '0457': () => generateFinalDocumentSet(exportDataFromPreShipment(f.pre0457, lc0457, f.contract0457), lc0457, [f.amendment0457], sampleBankProfiles.find(b => b.id === 'yes-in'), f.ship0457)
 };
 for (const [k, make] of Object.entries(sets)) {
   if (process.argv[2] && process.argv[2] !== k) continue;

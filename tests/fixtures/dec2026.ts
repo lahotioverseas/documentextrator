@@ -224,3 +224,54 @@ export const amendment0204: LCAmendment = {
   patchedClauses: [clause('46A', 2, 'MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS REMARKING FOB VALUE AND FREIGHT SEPARATELY CERTIFYING MERCHANDISE IS OF INDIA ORIGIN MENTIONING IRC NO.BA-216085 AND BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10.')],
   appliedAt: '2026-07-03'
 };
+
+// ---------------------------------------------------------------- LOL/0457 Sam Ree Dyeing (LC 141626230085, 1st amendment)
+export const contract0457 = contract('S/0228/26-27', '30/09/2026');
+/** As the pre-shipment extractor returned it (port of loading printed as the terminal code "GTI"). */
+export const pre0457: PreShipmentInvoiceData = {
+  invoiceNo: 'LOL/0457/26-27',
+  invoiceDate: '26/11/2026',
+  buyersOrderNo: 'S/0228/26-27',
+  otherReference: 'BL No.',
+  consignee: 'TO THE ORDER OF DHAKA BANK PLC,\nGULSHAN BRANCH\nGULSHAN AVENUE, GULSHAN-1\nDHAKA - 1212',
+  buyer: 'SAM REE DYEING (BD) LTD.\n68/1, GULSHAN AVENUE,GULSHAN DHAKA-1212\nMOUZA - 1248 & 268, PLOT - 395 & 393\nGHORASHAL, POLASH 1613\nNORSHINGDI, BANGLADESH,',
+  portOfLoading: 'GTI',
+  portOfDischarge: 'CHITTAGONG,BANGLADESH',
+  finalDestination: 'CHITTAGONG,BANGLADESH',
+  countryOfOrigin: 'INDIAN ORIGIN',
+  countryOfFinalDestination: 'BANGLADESH',
+  termsOfDeliveryAndPayment: 'CFR CHITTAGONG SEAPORT,BANGLADESH(INCOTERM 2020)\n\nLC NO.141626230085-PP DT. 25.10.2026\n\nAT SIGHT',
+  exporter: LAHOTI,
+  marksAndNos: 'NE 32/2 KH\nCARTON NOS :\n1 - 418\nTOTAL GROSS WT :\n20,047.280 KGS\nTOTAL NET WT :\n18960.480 KGS\nCONTAINER NO/SEAL NO :',
+  packageCount: 418,
+  packageKind: 'CARTONS',
+  goodsQuantity: 18960.48,
+  goodsQuantityUom: 'KGS',
+  totalAmount: 59725.51,
+  currency: 'USD',
+  grossWeightKg: 20047.28,
+  netWeightKg: 18960.48,
+  freightAmount: 1150,
+  insuranceAmount: 0,
+  exchangeRate: 92.4,
+  hsnCode: '52053410',
+  items: [{ description: '100 PERCENT COTTON CARDED GREY\nYARN ON CONES FOR KNITTING\nNE 32/2 KH', quantity: 18960.48, uom: 'KG', rate: 3.15, amount: 59725.51 }]
+} as PreShipmentInvoiceData;
+export const ship0457: ShipmentTransportDetails = {
+  transportDocNo: 'EGLV100650422781',
+  transportDocDate: '02/12/2026',
+  vehicleOrVessel: 'NORTHERN PRACTISE VOY NO: 52E',
+  containerSealNo: 'DRYU9845402/EMCLWH9565',
+  documentsDate: '02.12.2026',
+  negotiatingBankId: 'yes-in'
+};
+/** 1st amendment as the amendment extractor returned it: 47A clause 3 BIN/VAT 0306 -> 0310. */
+export const amendment0457: LCAmendment = {
+  id: 'amd-1',
+  amendmentNo: '1',
+  amendmentDate: '2026-12-06',
+  narrative: "/ADD/+IN F47A CLAUSE 3 PLEASE READ ' BIN/VAT REG\nNO.000901658-0310'\nI/O ' BIN/VAT REG NO.000901658-0306'",
+  changes: [],
+  patchedClauses: [clause('47A', 3, "APPLICANT'S FULL NAME AND ADDRESS, TIN NO.296931280595\nBIN/VAT REG NO.000901658-0310 MUST APPEAR IN ALL\nSHIPPING DOCUMENTS EXCEPT BILL OF EXCHANGE")],
+  appliedAt: '2026-12-06'
+};
