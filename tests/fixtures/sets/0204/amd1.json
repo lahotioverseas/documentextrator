@@ -1,0 +1,29 @@
+{
+  "amendmentNo": null,
+  "amendmentDate": "2026-07-02",
+  "narrative": "REFER TO OUR MT-700 DTD.29.06.2026 FOR USD 207552.00\n.\n1.IN F41D OF THE LC PLEASE READ THE WORDS AS:\n'' ANY BANK\nBY NEGOTIATION'' INSTEAD OF EXISTING\n.\n2.IN CLAUSE (02) UNDER F46A OF THE LC PLEASE INSERT THE WORDS AS:\n''BANGLADESH HS CODE:5205.23.00 AND\nINDIA HS CODE: 5205.23.10'' WITH THE EXISTING\n.\nALL OTHER TERMS AND CONDITIONS SHALL REMAIN UNCHANGED.",
+  "changes": [
+    {
+      "field": "41D",
+      "oldValue": "EXISTING",
+      "newValue": "ANY BANK BY NEGOTIATION",
+      "impact": "MODIFIED"
+    }
+  ],
+  "patchedClauses": [
+    {
+      "affectedDocuments": [
+        "Invoice"
+      ],
+      "clauseNumber": 2,
+      "field": "46A",
+      "id": "46A.2",
+      "plainEnglishSummary": "HS codes in Invoice modified to BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10",
+      "targetField": "46A",
+      "type": "compliance_rule",
+      "verbatimText": "MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS REMARKING FOB VALUE AND FREIGHT SEPARATELY CERTIFYING MERCHANDISE IS OF INDIA ORIGIN MENTIONING IRC NO.BA-216085 AND BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10."
+    }
+  ],
+  "id": "AMD-1",
+  "appliedAt": "2026-12-21T07:06:08.061Z"
+}

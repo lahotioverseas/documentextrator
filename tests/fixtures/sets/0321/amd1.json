@@ -1,0 +1,15 @@
+{
+  "amendmentNo": null,
+  "amendmentDate": "260726",
+  "narrative": "PLS ADVISE THE AMENDMENT TO THE BENEFICIARY ACCORDINGLY UNDER INTIMATION TO US.",
+  "changes": [
+    {
+      "field": "41D",
+      "oldValue": "",
+      "newValue": "ANY BANK BY NEGOTIATION",
+      "impact": "LC becomes available with any bank by negotiation."
+    }
+  ],
+  "id": "AMD-1",
+  "appliedAt": "2026-12-21T05:34:39.328Z"
+}

@@ -1,0 +1,72 @@
+{
+  "documentType": "sales",
+  "contractNo": "S/0228/26-27",
+  "contractDate": "30/09/2026",
+  "exporter": {
+    "name": "LAHOTI OVERSEAS LIMITED",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD,\nMUMBAI CENTRAL, MUMBAI,\nMAHARASHTRA - 400034, INDIA.",
+    "tel": null,
+    "fax": null,
+    "email": null,
+    "web": null,
+    "cin": null,
+    "rexNo": null
+  },
+  "buyer": {
+    "name": "SAM REE DYEING (BD) LTD.",
+    "address": "MOUZA - 1248 & 268, PLOT - 395 & 393\nGHORASHAL, POLASH 1613\nNORSHINGDI, BANGLADESH\nBIN: 000901658-0306\nTIN: 296931280595\nVAT: 21031011650",
+    "country": "BANGLADESH",
+    "contactPerson": null
+  },
+  "orderCurrency": "USD",
+  "shipmentValidity": null,
+  "refCorrespondence": null,
+  "items": [
+    {
+      "itemNo": null,
+      "description": "NE 32/2 100% COTTON CARDED GREY YARNS FOR KNITTING",
+      "specification": null,
+      "composition": "100% COTTON CARDED",
+      "yarnDetails": "NE 32/2",
+      "quantity": 39009.6,
+      "uom": "KGS",
+      "unitPrice": 3.15,
+      "netValue": 122880.24
+    }
+  ],
+  "totalValue": 122880.24,
+  "totalValueWords": "US DOLLARS ONE LAKH TWENTY TWO THOUSAND EIGHT HUNDRED EIGHTY & CENTS TWENTY FOUR ONLY",
+  "tolerance": "+/-5%",
+  "fclCount": "2 FCL X 40 HQ Ft.",
+  "insurance": null,
+  "paymentTerms": "BY IRREVOCABLE UNRESTRICTED, LC IN OUR FAVOUR PAYABLE AT SIGHT",
+  "deliveryTerms": "CFR - CHITTAGONG BANGLADESH",
+  "portOfLoading": "Any Indian Port",
+  "portOfDelivery": "CHITTAGONG,BANGLADESH",
+  "shipmentMode": null,
+  "packingType": "CARTONS",
+  "transhipment": null,
+  "partialShipment": null,
+  "bankDetails": {
+    "payTo": "DBS BANK INDIA LTD",
+    "swift": "CHASUS33",
+    "bankAddress": "NARIMAN POINT, MUMBAI - 400021, INDIA",
+    "beneficiary": "Lahoti Overseas Ltd",
+    "beneficiaryAccNo": "811210000268",
+    "intermediaryBank": "JPMORGAN CHASE BANK N.A.",
+    "intermediarySwift": "CHASUS33",
+    "intermediaryAccNo": "199253953",
+    "abaNo": null
+  },
+  "documentRequirements": null,
+  "termsAndConditions": [
+    "LC FIELD 41D: AVAILABLE WITH.... ANY BANK",
+    "DELIVERY: NOVEMBER 2026",
+    "P.I. VALIDITY: UP TO 14 OFFICIAL WORKING DAYS FROM THE P.I. DATE",
+    "We must receive bank to bank acceptance of due date within 5 days of receipt of document in authenticated swift format.",
+    "Any delay in payment from the due date there will be overdue interest charged to the consignee of 18% p.a.",
+    "Foreign bank charges from consignee bank must not exceed USD 150 per invoice.",
+    "Incase of wrong or minor discrepancy is raised by consignee bank, the charges of such a discrepancy will be born by consignee",
+    "ALL THE TERMS AND CONDITIONS OF THE CORRESPONDING SALE CONTARCT NUMBER S/0228/26-27 WILL APPLY TO THIS PI."
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "documentType": "sales",
+  "contractNo": "S/0186/26-27",
+  "contractDate": "16-09-2026",
+  "exporter": {
+    "name": "LAHOTI OVERSEAS LTD.",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL,\nMUMBAI. MAHARASHTRA - 400034. INDIA.",
+    "tel": "91-22-40500100",
+    "fax": "91-22-40500150",
+    "email": "ujwal@lahotioverseas.com",
+    "web": "www.lahotioverseas.com",
+    "cin": null,
+    "rexNo": null
+  },
+  "buyer": {
+    "name": "ECHOTEX LIMITED",
+    "address": "WARD NO 07, HOLDING NO. A-30\nCHANDRA, KALIAKOIR, GAZIPUR - 1751\nBANGLADESH\nBIN NO. 000368453-0103",
+    "country": "BANGLADESH",
+    "contactPerson": null
+  },
+  "orderCurrency": "USD",
+  "shipmentValidity": "NOVEMBER 2026",
+  "refCorrespondence": "EMAIL DT. 15-09-2026 - LOL BD",
+  "items": [
+    {
+      "itemNo": 1,
+      "description": "NE 34/1 COMBED\n100% BCI COTTON COMBED YARN ON CONE FOR KNITTING.",
+      "specification": null,
+      "composition": "100% BCI COTTON COMBED YARN",
+      "yarnDetails": "NE 34/1 COMBED",
+      "quantity": 112800,
+      "uom": "KG",
+      "unitPrice": 3.3,
+      "netValue": 372240
+    }
+  ],
+  "totalValue": 372240,
+  "totalValueWords": "US DOLLAR THREE HUNDRED SEVENTY TWO THOUSAND TWO HUNDRED FORTY AND ZERO CENTS ONLY",
+  "tolerance": "5%(+/-) ALLOWED",
+  "fclCount": "112,800 KG ( 5 FCL X 40 HQ Ft. )",
+  "insurance": "BUYER'S ACCOUNT",
+  "paymentTerms": "BY IRREVOCABLE, UNRESTRICTED, LC 120 DAYS FROM BL DATE",
+  "deliveryTerms": "NOVEMBER 2026",
+  "portOfLoading": "ANY INDIAN PORT",
+  "portOfDelivery": "CFR CHITTAGONG,BANGLADESH",
+  "shipmentMode": "SEA",
+  "packingType": "PACKING IN CARTONS",
+  "transhipment": "ALLOWED",
+  "partialShipment": "ALLOWED",
+  "bankDetails": {
+    "payTo": "DBS BANK INDIA LTD",
+    "swift": "DBSSINBB",
+    "bankAddress": "GROUND FLOOR, EXPRESS TOWERS, NARIMAN POINT, MUMBAI - 400021, INDIA",
+    "beneficiary": "LAHOTI OVERSEAS LIMITED",
+    "beneficiaryAccNo": "811210000268",
+    "intermediaryBank": "JPMORGAN CHASE BANK N.A.",
+    "intermediarySwift": "CHASUS33",
+    "intermediaryAccNo": null,
+    "abaNo": null
+  },
+  "documentRequirements": null,
+  "termsAndConditions": null
+}

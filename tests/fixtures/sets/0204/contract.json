@@ -1,0 +1,63 @@
+{
+  "documentType": "sales",
+  "contractNo": "S/0078/26-27",
+  "contractDate": "16-06-2026",
+  "exporter": {
+    "name": "LAHOTI OVERSEAS LTD.",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL,\nMUMBAI. MAHARASHTRA - 400034. INDIA.",
+    "tel": "91-22-40500100",
+    "fax": "91-22-40500150",
+    "email": "ujwal@lahotioverseas.com",
+    "web": "www.lahotioverseas.com",
+    "cin": null,
+    "rexNo": null
+  },
+  "buyer": {
+    "name": "RIZVI FASHIONS LIMITED",
+    "address": "ANWAR JANG ROAD 1 NO.\nKALMA BAZAR, SAVAR\nDHAKA - 1341, BANGLADESH",
+    "country": "BANGLADESH",
+    "contactPerson": null
+  },
+  "orderCurrency": "USD",
+  "shipmentValidity": "JUNE 2026 / JULY 2026",
+  "refCorrespondence": "EMAIL DT. 16-06-2026 - AADHITIYA LAHOTI",
+  "items": [
+    {
+      "itemNo": 1,
+      "description": "NE 28/1 COMBED COMPACT BCI COTTON\n100% BCI COTTON COMBED COMPACT GREY YARN ON CONE FOR KNITTING.",
+      "specification": null,
+      "composition": "100% BCI COTTON",
+      "yarnDetails": null,
+      "quantity": 45120,
+      "uom": "KG",
+      "unitPrice": 3.05,
+      "netValue": 137616
+    }
+  ],
+  "totalValue": 137616,
+  "totalValueWords": "US DOLLAR ONE HUNDRED THIRTY SEVEN THOUSAND SIX HUNDRED SIXTEEN AND ZERO CENTS ONLY",
+  "tolerance": "5%(+/-) ALLOWED",
+  "fclCount": "45,120 KG ( 2 FCL X 40 HQ Ft. )",
+  "insurance": "TO BUYER'S ACCOUNT",
+  "paymentTerms": "BY IRREVOCABLE, UNRESTRICTED, LC 90 DAYS FROM BL DATE",
+  "deliveryTerms": "JUNE 2026 / JULY 2026",
+  "portOfLoading": "ANY INDIAN PORT",
+  "portOfDelivery": "CFR CHITTAGONG,BANGLADESH",
+  "shipmentMode": "SEA",
+  "packingType": "PACKING IN CARTONS",
+  "transhipment": "ALLOWED",
+  "partialShipment": "ALLOWED",
+  "bankDetails": {
+    "payTo": "DBS BANK INDIA LTD",
+    "swift": "DBSSINBB",
+    "bankAddress": "GROUND FLOOR, EXPRESS TOWERS, NARIMAN POINT, MUMBAI - 400021, INDIA",
+    "beneficiary": "LAHOTI OVERSEAS LIMITED",
+    "beneficiaryAccNo": "811210000268",
+    "intermediaryBank": "JPMORGAN CHASE BANK N.A.",
+    "intermediarySwift": "CHASUS33",
+    "intermediaryAccNo": null,
+    "abaNo": null
+  },
+  "documentRequirements": null,
+  "termsAndConditions": null
+}

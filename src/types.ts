@@ -118,6 +118,8 @@ export interface ExportLineItem {
 
 export interface ExportData {
   exporter: ExporterParty;
+  /** The sale contract's goods wording, for an LC whose 45A names no product (LOL/0204). */
+  contractGoods?: string;
   invoiceNo: string;
   invoiceDate: string;
   exporterRef?: string;
@@ -526,7 +528,7 @@ export interface PackingListFinal {
   totalNetWtKg: number | null;
   totalGrossWtKg: number | null;
   totalCartonsOrPackages?: string;
-  docHeading?: string; // "PACKING LIST" / "DETAILS PACKING LIST"
+  docHeading?: string; // "PACKING LIST" / "DETAILED PACKING LIST" (the LC's word)
   copyLabel?: string; // "COPY" / "ORIGINAL" / ""
   showPackingDetails?: boolean; // the per-lot "PACKING DETAILS" table
   appliedClauseTraces?: AppliedClauseTrace[];

@@ -1,0 +1,355 @@
+{
+  "lcNumber": "LBW26IA100611",
+  "issueDate": "261118",
+  "advisingBankRef": "811-11-0181347",
+  "stepReference": "ISS 000",
+  "advisingBank": {
+    "name": "DBS BANK INDIA LIMITED",
+    "branch": "MUMBAI",
+    "swift": "DBSSINBBXXX",
+    "address": "Ground Floor Nos.11 & 12, Capitol Point, Baba Kharak Singh Marg, Connaught Place, Delhi 110 001"
+  },
+  "issuingBank": {
+    "name": "LANDESBANK BADEN-WUERTTEMBERG",
+    "swift": "SOLADESTXXX",
+    "city": "STUTTGART",
+    "country": "GERMANY"
+  },
+  "formOfCredit": "IRREVOCABLE",
+  "applicableRules": "UCP LATEST VERSION",
+  "expiryDate": "270110",
+  "expiryPlace": "India",
+  "applicant": {
+    "name": "Filo-Tex Garnvertrieb GmbH",
+    "address": "Lerchenstrasse 48\n72458 ALBSTADT/GERMANY",
+    "country": "GERMANY",
+    "bin": null,
+    "tin": null,
+    "vat": null
+  },
+  "beneficiary": {
+    "name": "Lahoti Overseas Limited",
+    "address": "307, Arun Chambers, Tardeo Road,\nMumbai Central, Mumbai,\nMaharashtra, 400034, India."
+  },
+  "irnNumber": null,
+  "currency": "USD",
+  "amount": 71932,
+  "tolerancePercentage": {
+    "positive": 10,
+    "negative": 10
+  },
+  "availableWith": "any Bank in India",
+  "availableBy": "BY NEGOTIATION",
+  "tenor": "90 days from B/L date",
+  "partialShipment": "ALLOWED",
+  "transhipment": "ALLOWED",
+  "portOfLoading": "any Indian port",
+  "portOfDischarge": "Hamburg port in Germany",
+  "placeOfReceipt": null,
+  "placeOfFinalDestination": null,
+  "latestShipmentDate": "261220",
+  "goodsDescriptionVerbatim": "YARN\nNe 30/1 combed,ring spun, 100% cotton combed raw waxed knitting\ncontamination controlled\n5.000,00 KG USD 3,360 / KG USD 16.800,00\nAS PER SALES CONTRACT S/0245/26-27 dt. 22.10.2026\n.\nNe 36/1 combed, ring spun, 100% cotton combed raw waxed knitting\ncontamination controlled\n15.400,00 KG USD 3,580 / KG USD 55.132,00\n.\npacking in 12 layers pallets with carton boxes on top\n1 FCL x 40 HQ ft Container\n.\nCFR HAMBURG PORT, GERMANY",
+  "contractReference": "S/0245/26-27",
+  "drawee": null,
+  "goodsQuantity": 20400,
+  "goodsQuantityUom": "KG",
+  "unitPrice": null,
+  "freightTotal": null,
+  "goodsItems": [
+    {
+      "description": "YARN\nNe 30/1 combed,ring spun, 100% cotton combed raw waxed knitting\ncontamination controlled",
+      "quantity": 5000,
+      "uom": "KG",
+      "unitPrice": 3.36,
+      "amount": 16800,
+      "contractRef": "S/0245/26-27"
+    },
+    {
+      "description": "Ne 36/1 combed, ring spun, 100% cotton combed raw waxed knitting\ncontamination controlled",
+      "quantity": 15400,
+      "uom": "KG",
+      "unitPrice": 3.58,
+      "amount": 55132,
+      "contractRef": null
+    }
+  ],
+  "applicantBank": null,
+  "notifyParties": [
+    "Filo-Tex Garnvertrieb GmbH, Lerchenstrasse 48,\n72458 Albstadt /Germany.",
+    "Geodis FF Germany GmbH + Co. KG, Hammerbrookstrasse 89,\n20097 Hamburg/Germany"
+  ],
+  "periodForPresentationDays": 21,
+  "presentationPeriodDays": 21,
+  "confirmationInstructions": "WITHOUT",
+  "chargesNarrative": ": All your charges including\nreimbursement charges outside\nissuing bank are for account of\nbeneficiary.",
+  "instructionsToBank": "+ All documents and correspondence concerning this L/C have to\nbe sent to: Landesbank Baden-Wuerttemberg, Am Victoria-Turm 2,\n68163 Mannheim/GERMANY.\n+ At maturity, provided creditconform documents have been\npresented at our counters (article 35, paragraph 2, UCP 600\nexcluded) we shall remit proceeds according to instructions\nreceived by the negotiating bank.",
+  "raw46AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": null,
+      "verbatimText": "Signed commercial invoice, 4-fold."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": null,
+      "verbatimText": "Detailed packing list, 4-fold, evidencing packing in pallets\nand cartons."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": null,
+      "verbatimText": "Certificate of origin, certifying that goods are of Indian\norigin, issued by a competent authority."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": null,
+      "verbatimText": "Full set of clean shipped on board marine bills of lading,\nissued to order, blank endorsed, marked: freight prepaid,\nnotify:\n1.) Filo-Tex Garnvertrieb GmbH, Lerchenstrasse 48,\n72458 Albstadt /Germany.\n2.) Geodis FF Germany GmbH + Co. KG, Hammerbrookstrasse 89,\n20097 Hamburg/Germany, evidencing shipment in 1 x 40 HQ ft\nContainer"
+    }
+  ],
+  "raw47AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": null,
+      "verbatimText": "pls read beneficiary as follows:\nLahoti Overseas Limited\n307, Arun Chambers, Tardeo Road,\nMumbai Central, Mumbai,\nMaharashtra, 400034, India."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": null,
+      "verbatimText": "10 per cent more or less in quantity and amount acceptable.\n."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": null,
+      "verbatimText": "Documents with discrepancies will be rejected. However,\nnotwithstanding any prior notice of rejection by us, we reserve\nthe right to accept a waiver of discrepancies from the applicant\nand subject to our concurrence with such waiver, we reserve the\nright to release documents against such waiver without notice to\nthe presenter, provided that no written instructions to the\ncontrary have been received by us from the presenter before such\nrelease.\nA fee of EUR 150,00 or equivalent plus additional charges will\nbe deducted for each set of discrepant documents."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": null,
+      "verbatimText": "All documents arrive at our counter after 2.30 p.m. on a\nbanking day, the date of receipt will be considered as on the\nnext banking day."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": null,
+      "verbatimText": "We are only obliged to pay under this l/c upon receipt of\ncredit complying documents at our counters.\nUCP600 Art.7a, 7c will not apply, should we the issuing bank,\nnot receive l/c conform documents at our counters for any reason\ne.g. if they are mislaid or lost in transit.\nAfter 10 banking days of the expiry date, we are under no\nobligation to pay this l/c, notwithstanding the fact that the\nl/c is available by negotiation with any bank in India.\nDocuments need to be presented to us via a bank."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": null,
+      "verbatimText": "All documents must be issued in English language, except\npre-printed forms and stamps."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": null,
+      "verbatimText": "Where multiple presentations of documents are made on the same\nday, individual schedules must be created in order to avoid any\ndelay in situations where some presentations comply and others\ndo not.\nWhere more than one complete presentation of documents is made\nunder one cover letter or schedule for the full amount of all\npresentations, we will consider each complete presentation of\ndocuments to be independent of any other."
+    }
+  ],
+  "field46AClauses": [
+    {
+      "id": "46A.1",
+      "field": "46A",
+      "clauseNumber": 1,
+      "clauseMarker": "1.",
+      "verbatimText": "Signed commercial invoice, 4-fold.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.2",
+      "field": "46A",
+      "clauseNumber": 2,
+      "clauseMarker": "2.",
+      "verbatimText": "Detailed packing list, 4-fold, evidencing packing in pallets\nand cartons.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.3",
+      "field": "46A",
+      "clauseNumber": 3,
+      "clauseMarker": "3.",
+      "verbatimText": "Certificate of origin, certifying that goods are of Indian\norigin, issued by a competent authority.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.4",
+      "field": "46A",
+      "clauseNumber": 4,
+      "clauseMarker": "4.",
+      "verbatimText": "Full set of clean shipped on board marine bills of lading,\nissued to order, blank endorsed, marked: freight prepaid,\nnotify:\n1.) Filo-Tex Garnvertrieb GmbH, Lerchenstrasse 48,\n72458 Albstadt /Germany.\n2.) Geodis FF Germany GmbH + Co. KG, Hammerbrookstrasse 89,\n20097 Hamburg/Germany, evidencing shipment in 1 x 40 HQ ft\nContainer",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ],
+  "field47AClauses": [
+    {
+      "id": "47A.1",
+      "field": "47A",
+      "clauseNumber": 1,
+      "clauseMarker": "+",
+      "verbatimText": "pls read beneficiary as follows:\nLahoti Overseas Limited\n307, Arun Chambers, Tardeo Road,\nMumbai Central, Mumbai,\nMaharashtra, 400034, India.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.2",
+      "field": "47A",
+      "clauseNumber": 2,
+      "clauseMarker": "+",
+      "verbatimText": "10 per cent more or less in quantity and amount acceptable.\n.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.3",
+      "field": "47A",
+      "clauseNumber": 3,
+      "clauseMarker": "+",
+      "verbatimText": "Documents with discrepancies will be rejected. However,\nnotwithstanding any prior notice of rejection by us, we reserve\nthe right to accept a waiver of discrepancies from the applicant\nand subject to our concurrence with such waiver, we reserve the\nright to release documents against such waiver without notice to\nthe presenter, provided that no written instructions to the\ncontrary have been received by us from the presenter before such\nrelease.\nA fee of EUR 150,00 or equivalent plus additional charges will\nbe deducted for each set of discrepant documents.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.4",
+      "field": "47A",
+      "clauseNumber": 4,
+      "clauseMarker": "+",
+      "verbatimText": "All documents arrive at our counter after 2.30 p.m. on a\nbanking day, the date of receipt will be considered as on the\nnext banking day.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.5",
+      "field": "47A",
+      "clauseNumber": 5,
+      "clauseMarker": "+",
+      "verbatimText": "We are only obliged to pay under this l/c upon receipt of\ncredit complying documents at our counters.\nUCP600 Art.7a, 7c will not apply, should we the issuing bank,\nnot receive l/c conform documents at our counters for any reason\ne.g. if they are mislaid or lost in transit.\nAfter 10 banking days of the expiry date, we are under no\nobligation to pay this l/c, notwithstanding the fact that the\nl/c is available by negotiation with any bank in India.\nDocuments need to be presented to us via a bank.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.6",
+      "field": "47A",
+      "clauseNumber": 6,
+      "clauseMarker": "+",
+      "verbatimText": "All documents must be issued in English language, except\npre-printed forms and stamps.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.7",
+      "field": "47A",
+      "clauseNumber": 7,
+      "clauseMarker": "+",
+      "verbatimText": "Where multiple presentations of documents are made on the same\nday, individual schedules must be created in order to avoid any\ndelay in situations where some presentations comply and others\ndo not.\nWhere more than one complete presentation of documents is made\nunder one cover letter or schedule for the full amount of all\npresentations, we will consider each complete presentation of\ndocuments to be independent of any other.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ]
+}

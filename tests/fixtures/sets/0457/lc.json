@@ -1,0 +1,591 @@
+{
+  "lcNumber": "141626230085",
+  "issueDate": "261025",
+  "advisingBankRef": "0393NXLC0236527",
+  "stepReference": null,
+  "advisingBank": {
+    "name": "ICICI BANK LIMITED",
+    "branch": "GLOBAL TRADE SERVICES UNIT-MUMBAI",
+    "swift": "ICICINBBCTS",
+    "address": "163, H.T. Parekh Marg,Backbay Reclamation,Churchgate,Mumbai 400 028 Mumbai-400020Maharashtra"
+  },
+  "issuingBank": {
+    "name": "DHAKA BANK PLC.",
+    "swift": "DHBLBDDHTOD",
+    "city": "DHAKA",
+    "country": "BANGLADESH"
+  },
+  "formOfCredit": "IRREVOCABLE",
+  "applicableRules": "UCP LATEST VERSION",
+  "expiryDate": "270115",
+  "expiryPlace": "INDIA",
+  "applicant": {
+    "name": "SAM REE DYEING (BD) LTD",
+    "address": "68/1, GULSHAN AVENUE, GULSHAN-1\nDHAKA-1212, BANGLADESH\nCONTINUATION IN FIELD 47A",
+    "country": "BANGLADESH",
+    "bin": null,
+    "tin": null,
+    "vat": null
+  },
+  "beneficiary": {
+    "name": "LAHOTI OVERSEAS LIMITED",
+    "address": "307 ARUN CHAMBERS TARDEO ROAD,\nMUMBAI CENTRAL MUMBAI\nMAHARASHTHA 400034 INDIA"
+  },
+  "irnNumber": null,
+  "currency": "USD",
+  "amount": 122880.24,
+  "tolerancePercentage": {
+    "positive": 5,
+    "negative": 5
+  },
+  "availableWith": "ANY BANK IN INDIA",
+  "availableBy": "BY NEGOTIATION",
+  "tenor": "SIGHT",
+  "partialShipment": "ALLOWED",
+  "transhipment": "ALLOWED",
+  "portOfLoading": "ANY SEAPORT IN INDIA",
+  "portOfDischarge": "CHATTOGRAM SEAPORT, BANGLADESH",
+  "placeOfReceipt": null,
+  "placeOfFinalDestination": null,
+  "latestShipmentDate": "261231",
+  "goodsDescriptionVerbatim": "NE 32/2 100PCT COTTON CARDED GREY YARNS FOR KNITTING\nQUANTITY:39009.60KGS, PRICE: USD3.15/KG\nH.S. CODE: 5205.34.00(IMPORTER), 5205.34.10(EXPORTER)\n.\nTOTAL VALUE:USD122,880.24(INCLUDING FREIGHT CHARGE)\n.\nTRADE TERM : CFR CHATTOGRAM SEAPORT, BANGLADESH\n(INCOTERMS 2020)\n.\nALL OTHER DETAILS AS PER BENEFICIARY'S PROFORMA\nINVOICE NO.S/0228/26-27 DATED 30.09.2026",
+  "contractReference": "S/0228/26-27",
+  "drawee": "DHBLBDDHGUL\nDHAKA BANK PLC.\nGULSHAN BRANCH\nDHAKA BD",
+  "goodsQuantity": 39009.6,
+  "goodsQuantityUom": "KGS",
+  "unitPrice": 3.15,
+  "freightTotal": null,
+  "goodsItems": [
+    {
+      "description": "NE 32/2 100PCT COTTON CARDED GREY YARNS FOR KNITTING\nH.S. CODE: 5205.34.00(IMPORTER), 5205.34.10(EXPORTER)",
+      "quantity": 39009.6,
+      "uom": "KGS",
+      "unitPrice": 3.15,
+      "amount": null,
+      "contractRef": "S/0228/26-27"
+    }
+  ],
+  "applicantBank": null,
+  "notifyParties": [
+    "APPLICANT",
+    "ISSUING BANK: DHAKA BANK PLC., GULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE, GULSHAN-1, DHAKA-1212, BANGLADESH."
+  ],
+  "periodForPresentationDays": 15,
+  "presentationPeriodDays": 15,
+  "confirmationInstructions": "WITHOUT",
+  "chargesNarrative": "ALL BANK CHARGES OUTSIDE OF\nBANGLADESH ARE ON BENEFICIARY'S A/C\nINCLUDING REIMBURSEMENT CHARGES.",
+  "instructionsToBank": "01) UPON RECEIPT OF THE STIPULATED DOCUMENTS IN STRICTLY\nCOMPLIANCE WITH CREDIT TERMS WE SHALL REMIT THE PROCEEDS IN\nTHE CURRENCY OF THE CREDIT AS PER NEGOTIATING BANK'S INSTRUCTION\nON THEIR FORWARDING SCHEDULE.\n.\n02) ORIGINAL DOC'S MUST BE SENT BY ANY REPUTED INTERNATIONAL\nCOURIER SERVICE WITH DUPLICATE DOC'S BY SUBSEQUENT AIRMAIL TO\nDHAKA BANK PLC., CPC-TRADE OPERATIONS, 71, PURANA PALTAN\nLANE, VIP ROAD,DHAKA-1000, BANGLADESH THROUGH BANKING\nCHANNEL.",
+  "raw46AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "1)",
+      "verbatimText": "BENEFICIARY'S DRAFTS DRAWN IN DUPLICATE."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "2)",
+      "verbatimText": "FULL SET OF 3/3 ORIGINAL CLEAN SHIPPED ON BOARD 'OCEAN BILL\nOF LADING' MADE OUT TO THE ORDER OF DHAKA BANK PLC.,\nGULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE,\nGULSHAN-1, DHAKA-1212, BANGLADESH SHOWING 'FREIGHT PREPAID' AND\nALSO NOTIFY LC APPLICANT AND LC ISSUING BANK: DHAKA BANK PLC.,\nGULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE,\nGULSHAN-1, DHAKA-1212, BANGLADESH."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "3)",
+      "verbatimText": "BENEFICIARY'S SIGNED 02 (TWO) ORIGINAL COMMERCIAL INVOICE\nPLUS 04 (FOUR) COPIES SHOWING NET WEIGHT(IN KG), GROSS WEIGHT.\nCOMMERCIAL INVOICE MUST CLEARLY SHOW THE PRICE OF\nTHE GOODS AND FREIGHT CHARGES SEPARATELY IN THE CURRENCY OF THE\nCREDIT."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "4)",
+      "verbatimText": "CERTIFICATE OF ORIGIN ISSUED BY COMPETENT AUTHORITY OF THE\nEXPORTING\nCOUNTRY CERTIFYING THAT THE MERCHANDISE ARE OF 'INDIA' ORIGIN.\nCERTIFICATE OF ORIGIN ISSUED BY ANY USA, UK, EU AND UN SANCTION\nCOUNTRY WILL NOT BE ACCEPTABLE."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "5)",
+      "verbatimText": "COUNTRY OF ORIGIN TO BE MENTIONED IN ALL DOCUMENTS EXCEPT\nBILL OF EXCHANGE. A CERTIFICATE TO THIS EFFECT TO BE ACCOMPANIED\nWITH\nORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "6)",
+      "verbatimText": "ORIGINAL PACKING LIST IN 03 (THREE) COPIES SHOWING TOTAL NET\nAND GROSS WEIGHT."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "7)",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED/PRINTED ON THE\nCONTAINER/PACKAGES OF GOODS AND A CERTIFICATE IN THIS EFFECT\nMUST ACCOMPANY THE ORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "8)",
+      "verbatimText": "BENEFICIARY MUST SEND ONE COMPLETE SET OF NON-NEGOTIABLE\nDOCUMENTS TO APPLICANT'S HEAD OFFICE: 68/1, GULSHAN AVENUE,\nGULSHAN-1, DHAKA, BANGLADESH BY COURIER OR E-MAIL\n(SUPPLYCHAIN(AT)UNIONGROUP.COM) WITHIN 07 (SEVEN) DAYS\nFROM THE DATE OF SHIPMENT AND BENEFICIARY'S CERTIFICATE TO THIS\nEFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "9)",
+      "verbatimText": "ALL SHIPMENT UNDER THIS CREDIT MUST BE ADVISED BY THE\nBENEFICIARY IMMEDIATELY AFTER SHIPMENT TO PARAMOUNT INSURANCE\nCOMPANY LIMITED, PRINCIPAL BRANCH, HOUSE 22, ROAD\n113/A,GULSHAN-2,DHAKA-1212, BANGLADESH BY E-MAIL: PICL AT\nPARAMOUNTGROUPBD.COM MENTIONING MARINE COVER NOTE NO.\nPRM/PB/MC-96877/10/2026 DATED 19.10.2026. A COPY OF SUCH ADVICE\nMUST ACCOMPANY THE SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "10)",
+      "verbatimText": "BENEFICIARY MUST CERTIFY ON THE INVOICE THAT THE QUANTITY,\nQUALITY, UNIT PRICES AND OTHER PARTICULARS OF THE MERCHANDISE\nSUPPLIED ARE STRICTLY IN CONFORMITY WITH THE ABOVE PROFORMA\nINVOICE."
+    },
+    {
+      "clauseNumber": 11,
+      "clauseMarker": "11)",
+      "verbatimText": "SHIPMENT BY ISRAELI AND ANY SANCTIONED COUNTRY'S FLAG\nVESSELS/FLAG CARRYING VESSEL ARE PROHIBITED.A CERTIFICATE FROM\nSHIPPING COMPANY OR THEIR AGENT MUST ACCOMPANY THE ORIGINAL\nSHIPPING DOCUMENTS."
+    }
+  ],
+  "raw47AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "1)",
+      "verbatimText": "IRC NO.BA-0168972, H.S. CODE NO., ISSUING BANK\nBIN NO.000000521-0002 AND 'IMPORT UNDER BONDED\nWAREHOUSE SYSTEM' MUST APPEAR IN ALL SHIPPING\nDOCUMENTS EXCEPT BILL OF EXCHANGE."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "2)",
+      "verbatimText": "OUR LC NO. AND DATE MUST APPEAR IN ALL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "3)",
+      "verbatimText": "APPLICANT'S FULL NAME AND ADDRESS, TIN NO.296931280595\nBIN/VAT REG NO.000901658-0306 MUST APPEAR IN ALL\nSHIPPING DOCUMENTS EXCEPT BILL OF EXCHANGE"
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "4)",
+      "verbatimText": "THESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "5)",
+      "verbatimText": "DOCUMENTS CONTAINING ANY DISCREPANCY MUST NOT BE NEGOTIATED\nEVEN AGAINST GUARANTEE OR UNDER RESERVE AND DOCUMENTS\nCONTAINING ANY DISCREPANCY PRESENTED USD 100.00 WILL BE\nDEDUCTED BEING THE CHARGE OF DISCREPANCY AND SWIFT CHARGES UPON\nWAIVER."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "6)",
+      "verbatimText": "DOCUMENTS DATED PRIOR TO OPENING DATE OF THIS LC ARE NOT\nACCEPTABLE."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "7)",
+      "verbatimText": "PACKING MUST BE EXPORT STANDARD. A CERTIFICATE TO THIS\nEFFECT ISSUED BY BENEFICIARY MUST ACCOMPANY ORIGINAL SHIPPING\nDOCUMENTS."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "8)",
+      "verbatimText": "DHAKA BANK PLC. IS TO COMPLY WITH THE RESOLUTIONS ADOPTED\nBY THE UNITED NATIONS SECURITY COUNCIL AS WELL AS THE SANCTIONS\nIMPOSED BY USA, EU AND THE UK. CONSEQUENTLY, IF ANY PARTY,ENTITY,\nINDIVIDUALS, VESSELS/AIRLINES, GOODS AND/OR IT'S SOURCES AND\nORIGIN, SERVICES, COUNTRY, ETC. RELATING TO THE SHIPMENTS AND/OR\nDOCUMENTS DRAWN UNDER THIS DOCUMENTARY CREDIT APPEARS TO BE\nAND/OR SUBSEQUENTLY REVEALS TO HAVE ANY INVOLVEMENT, DIRECTLY OR\nINDIRECTLY, WITH ANY OF THOSE ON WHOM THERE IS PROHIBITION BY\nSUCH RESOLUTIONS OR SANCTIONS TO DEAL OR TRANSACT WITH, THEN\nPAYMENT AGAINST THE SAME WILL BE REFUSED AND/OR CALL BACK FUNDS\nIF SUCH PAYMENT MEANTIME GET EFFECTED IN ANY MANNER."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "09)",
+      "verbatimText": "PLUS / MINUS 05 (FIVE) PCT TOLERANCE IN QUANTITY AND VALUE\nARE\nACCEPTABLE."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "10)",
+      "verbatimText": "CONTINUATION OF F50:\nFACTORY: MOUZA-1248-268, PLOT-395-393, GHORASHAL,\nDIST.NORSHINGDI, BANGLADESH."
+    }
+  ],
+  "field46AClauses": [
+    {
+      "id": "46A.1",
+      "field": "46A",
+      "clauseNumber": 1,
+      "clauseMarker": "1)",
+      "verbatimText": "BENEFICIARY'S DRAFTS DRAWN IN DUPLICATE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.2",
+      "field": "46A",
+      "clauseNumber": 2,
+      "clauseMarker": "2)",
+      "verbatimText": "FULL SET OF 3/3 ORIGINAL CLEAN SHIPPED ON BOARD 'OCEAN BILL\nOF LADING' MADE OUT TO THE ORDER OF DHAKA BANK PLC.,\nGULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE,\nGULSHAN-1, DHAKA-1212, BANGLADESH SHOWING 'FREIGHT PREPAID' AND\nALSO NOTIFY LC APPLICANT AND LC ISSUING BANK: DHAKA BANK PLC.,\nGULSHAN BRANCH, PLOT NO.7 SE(D), HOLDING NO.24, GULSHAN AVENUE,\nGULSHAN-1, DHAKA-1212, BANGLADESH.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.3",
+      "field": "46A",
+      "clauseNumber": 3,
+      "clauseMarker": "3)",
+      "verbatimText": "BENEFICIARY'S SIGNED 02 (TWO) ORIGINAL COMMERCIAL INVOICE\nPLUS 04 (FOUR) COPIES SHOWING NET WEIGHT(IN KG), GROSS WEIGHT.\nCOMMERCIAL INVOICE MUST CLEARLY SHOW THE PRICE OF\nTHE GOODS AND FREIGHT CHARGES SEPARATELY IN THE CURRENCY OF THE\nCREDIT.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.4",
+      "field": "46A",
+      "clauseNumber": 4,
+      "clauseMarker": "4)",
+      "verbatimText": "CERTIFICATE OF ORIGIN ISSUED BY COMPETENT AUTHORITY OF THE\nEXPORTING\nCOUNTRY CERTIFYING THAT THE MERCHANDISE ARE OF 'INDIA' ORIGIN.\nCERTIFICATE OF ORIGIN ISSUED BY ANY USA, UK, EU AND UN SANCTION\nCOUNTRY WILL NOT BE ACCEPTABLE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.5",
+      "field": "46A",
+      "clauseNumber": 5,
+      "clauseMarker": "5)",
+      "verbatimText": "COUNTRY OF ORIGIN TO BE MENTIONED IN ALL DOCUMENTS EXCEPT\nBILL OF EXCHANGE. A CERTIFICATE TO THIS EFFECT TO BE ACCOMPANIED\nWITH\nORIGINAL DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.6",
+      "field": "46A",
+      "clauseNumber": 6,
+      "clauseMarker": "6)",
+      "verbatimText": "ORIGINAL PACKING LIST IN 03 (THREE) COPIES SHOWING TOTAL NET\nAND GROSS WEIGHT.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.7",
+      "field": "46A",
+      "clauseNumber": 7,
+      "clauseMarker": "7)",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED/PRINTED ON THE\nCONTAINER/PACKAGES OF GOODS AND A CERTIFICATE IN THIS EFFECT\nMUST ACCOMPANY THE ORIGINAL DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.8",
+      "field": "46A",
+      "clauseNumber": 8,
+      "clauseMarker": "8)",
+      "verbatimText": "BENEFICIARY MUST SEND ONE COMPLETE SET OF NON-NEGOTIABLE\nDOCUMENTS TO APPLICANT'S HEAD OFFICE: 68/1, GULSHAN AVENUE,\nGULSHAN-1, DHAKA, BANGLADESH BY COURIER OR E-MAIL\n(SUPPLYCHAIN(AT)UNIONGROUP.COM) WITHIN 07 (SEVEN) DAYS\nFROM THE DATE OF SHIPMENT AND BENEFICIARY'S CERTIFICATE TO THIS\nEFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.9",
+      "field": "46A",
+      "clauseNumber": 9,
+      "clauseMarker": "9)",
+      "verbatimText": "ALL SHIPMENT UNDER THIS CREDIT MUST BE ADVISED BY THE\nBENEFICIARY IMMEDIATELY AFTER SHIPMENT TO PARAMOUNT INSURANCE\nCOMPANY LIMITED, PRINCIPAL BRANCH, HOUSE 22, ROAD\n113/A,GULSHAN-2,DHAKA-1212, BANGLADESH BY E-MAIL: PICL AT\nPARAMOUNTGROUPBD.COM MENTIONING MARINE COVER NOTE NO.\nPRM/PB/MC-96877/10/2026 DATED 19.10.2026. A COPY OF SUCH ADVICE\nMUST ACCOMPANY THE SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.10",
+      "field": "46A",
+      "clauseNumber": 10,
+      "clauseMarker": "10)",
+      "verbatimText": "BENEFICIARY MUST CERTIFY ON THE INVOICE THAT THE QUANTITY,\nQUALITY, UNIT PRICES AND OTHER PARTICULARS OF THE MERCHANDISE\nSUPPLIED ARE STRICTLY IN CONFORMITY WITH THE ABOVE PROFORMA\nINVOICE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.11",
+      "field": "46A",
+      "clauseNumber": 11,
+      "clauseMarker": "11)",
+      "verbatimText": "SHIPMENT BY ISRAELI AND ANY SANCTIONED COUNTRY'S FLAG\nVESSELS/FLAG CARRYING VESSEL ARE PROHIBITED.A CERTIFICATE FROM\nSHIPPING COMPANY OR THEIR AGENT MUST ACCOMPANY THE ORIGINAL\nSHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ],
+  "field47AClauses": [
+    {
+      "id": "47A.1",
+      "field": "47A",
+      "clauseNumber": 1,
+      "clauseMarker": "1)",
+      "verbatimText": "IRC NO.BA-0168972, H.S. CODE NO., ISSUING BANK\nBIN NO.000000521-0002 AND 'IMPORT UNDER BONDED\nWAREHOUSE SYSTEM' MUST APPEAR IN ALL SHIPPING\nDOCUMENTS EXCEPT BILL OF EXCHANGE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.2",
+      "field": "47A",
+      "clauseNumber": 2,
+      "clauseMarker": "2)",
+      "verbatimText": "OUR LC NO. AND DATE MUST APPEAR IN ALL DOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.3",
+      "field": "47A",
+      "clauseNumber": 3,
+      "clauseMarker": "3)",
+      "verbatimText": "APPLICANT'S FULL NAME AND ADDRESS, TIN NO.296931280595\nBIN/VAT REG NO.000901658-0306 MUST APPEAR IN ALL\nSHIPPING DOCUMENTS EXCEPT BILL OF EXCHANGE",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.4",
+      "field": "47A",
+      "clauseNumber": 4,
+      "clauseMarker": "4)",
+      "verbatimText": "THESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.5",
+      "field": "47A",
+      "clauseNumber": 5,
+      "clauseMarker": "5)",
+      "verbatimText": "DOCUMENTS CONTAINING ANY DISCREPANCY MUST NOT BE NEGOTIATED\nEVEN AGAINST GUARANTEE OR UNDER RESERVE AND DOCUMENTS\nCONTAINING ANY DISCREPANCY PRESENTED USD 100.00 WILL BE\nDEDUCTED BEING THE CHARGE OF DISCREPANCY AND SWIFT CHARGES UPON\nWAIVER.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.6",
+      "field": "47A",
+      "clauseNumber": 6,
+      "clauseMarker": "6)",
+      "verbatimText": "DOCUMENTS DATED PRIOR TO OPENING DATE OF THIS LC ARE NOT\nACCEPTABLE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.7",
+      "field": "47A",
+      "clauseNumber": 7,
+      "clauseMarker": "7)",
+      "verbatimText": "PACKING MUST BE EXPORT STANDARD. A CERTIFICATE TO THIS\nEFFECT ISSUED BY BENEFICIARY MUST ACCOMPANY ORIGINAL SHIPPING\nDOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.8",
+      "field": "47A",
+      "clauseNumber": 8,
+      "clauseMarker": "8)",
+      "verbatimText": "DHAKA BANK PLC. IS TO COMPLY WITH THE RESOLUTIONS ADOPTED\nBY THE UNITED NATIONS SECURITY COUNCIL AS WELL AS THE SANCTIONS\nIMPOSED BY USA, EU AND THE UK. CONSEQUENTLY, IF ANY PARTY,ENTITY,\nINDIVIDUALS, VESSELS/AIRLINES, GOODS AND/OR IT'S SOURCES AND\nORIGIN, SERVICES, COUNTRY, ETC. RELATING TO THE SHIPMENTS AND/OR\nDOCUMENTS DRAWN UNDER THIS DOCUMENTARY CREDIT APPEARS TO BE\nAND/OR SUBSEQUENTLY REVEALS TO HAVE ANY INVOLVEMENT, DIRECTLY OR\nINDIRECTLY, WITH ANY OF THOSE ON WHOM THERE IS PROHIBITION BY\nSUCH RESOLUTIONS OR SANCTIONS TO DEAL OR TRANSACT WITH, THEN\nPAYMENT AGAINST THE SAME WILL BE REFUSED AND/OR CALL BACK FUNDS\nIF SUCH PAYMENT MEANTIME GET EFFECTED IN ANY MANNER.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.9",
+      "field": "47A",
+      "clauseNumber": 9,
+      "clauseMarker": "09)",
+      "verbatimText": "PLUS / MINUS 05 (FIVE) PCT TOLERANCE IN QUANTITY AND VALUE\nARE\nACCEPTABLE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.10",
+      "field": "47A",
+      "clauseNumber": 10,
+      "clauseMarker": "10)",
+      "verbatimText": "CONTINUATION OF F50:\nFACTORY: MOUZA-1248-268, PLOT-395-393, GHORASHAL,\nDIST.NORSHINGDI, BANGLADESH.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ]
+}

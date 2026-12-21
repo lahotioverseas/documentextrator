@@ -64,7 +64,7 @@ truthy('invoice: no FOB/freight split (LC does not ask for it)', !inv.showFobFre
 
 // Packing list
 eq('packing.consignee  <- LC 46A', pl.consignee, BANK_CONSIGNEE);
-eq('packing.marks      <- pre-shipment marks + origin + container / seal (stage 4)', pl.marksAndNos, 'DELTA SPINNING\nCAT LAI\nCOUNTRY OF ORIGIN: INDIA\nC/NO. 1-800\nCONTAINER NO/SEAL NO :\nMSKU8812345\nSL445566');
+eq('packing.marks      <- pre-shipment marks + container / seal (stage 4); Vietnam LC asks no origin mark (LOL/0440)', pl.marksAndNos, 'DELTA SPINNING\nCAT LAI\nC/NO. 1-800\nCONTAINER NO/SEAL NO :\nMSKU8812345\nSL445566');
 eq('packing.weights    <- pre-shipment', `${pl.totalNetWtKg}/${pl.totalGrossWtKg}`, '20000/20850');
 
 // B/L instruction
@@ -75,7 +75,7 @@ eq('bl.freight         <- LC 46A "freight prepaid"', bl.freightStatus, 'FREIGHT 
 eq('bl.lc              <- LC 20/31C', `${bl.lcNumber} ${bl.lcDate}`, 'MK26ILC004471 260520');
 
 // Bill of exchange
-eq('boe.header         <- LC 20/31C + 46A H.S. code', boe.headerText, 'DRAWN UNDER DOCUMENTARY CREDIT NO : MK26ILC004471 DATE 260520\nLETTER OF CREDIT NUMBER MK26ILC004471 DATE 260520 H.S.CODE NO. 5205.24.\nCOUNTRY OF ORIGIN: INDIA');
+eq('boe.header         <- LC 20/31C + issuing bank 52A (Vietnam set, LOL/0440: the draft line alone)', boe.headerText, 'DRAWN UNDER DOCUMENTARY CREDIT NO : MK26ILC004471 DATE 260520 OF MEKONG COMMERCIAL BANK');
 eq('boe.date           <- B/L date (stage 4)', boe.date, '10-08-2026');
 eq('boe.tenor          <- LC 42C', boe.tenor, 'AT 60 DAYS FROM B/L DATE');
 eq('boe.drawee         <- LC 42A', boe.drawee, 'MKCBVNVX\nMEKONG COMMERCIAL BANK\nHO CHI MINH CITY');

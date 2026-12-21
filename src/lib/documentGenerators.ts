@@ -508,6 +508,7 @@ export function exportDataFromPreShipment(
   lc?: LCDetails | null,
   contract?: SaleContractData | null
 ): ExportData {
+  lc = lc ? upperCaseLC(lc) : lc;
   const currency = pre.currency || lc?.currency || contract?.orderCurrency || 'USD';
   const qty = Number(pre.goodsQuantity) || 0;
   const amount = Number(pre.totalAmount) || 0;
@@ -524,9 +525,13 @@ export function exportDataFromPreShipment(
     || Number(it.rate)
     || 0;
   const kind = (pre.packageKind || '').toUpperCase() || inferPackageKind(pre.marksAndNos);
-  const count = Number(pre.packageCount) || 0;
-  const pkgText = count ? `${count} ${kind}` : kind;
   const marks = (pre.marksAndNos || '').trim();
+  // The package range in the marks ("CARTON NOS : 1 - 480") is typed with the packing; a count read differently
+  // off the invoice's package box (470 on LOL/0454) gives way to it.
+  const marksRange = marks.match(/\bNOS?\.?\s*:?\s*\n?\s*1\s*(?:-|TO)\s*(\d+)\b/i);
+  const count = (marksRange ? Number(marksRange[1]) : 0)
+    || Number(pre.packageCount) || 0;
+  const pkgText = count ? `${count} ${kind}` : kind;
   const firstMarkLine = marks.split('\n')[0]?.trim() || '';
   const buyerBlock = pre.buyer?.trim()
     || (lc?.applicant?.name
@@ -562,6 +567,7 @@ export function exportDataFromPreShipment(
     portOfDischarge,
     finalDestination: val(pre.finalDestination) || portOfDischarge,
     termsOfDeliveryAndPayment: terms,
+    contractGoods: (contract?.items || []).map(it => it.description || '').filter(Boolean).join('\n'),
     lineItems: preItems.length > 1
       ? preItems.map((it, k) => ({
         marksAndNos: it.marksAndNos || (k === 0 ? marks : ''),
@@ -631,7 +637,8 @@ export function exportDataFromPreShipment(
  */
 export function applyAmendments(lc: LCDetails, amendments: LCAmendment[] = []): LCDetails {
   let out: LCDetails = { ...lc };
-  for (const a of amendments) {
+  for (const raw of amendments) {
+    const a = withRepallFromNarrative(raw, out);
     const patched = a.patchedClauses || [];
     const fieldOf = (c: LCClause) => ((c.field || c.id?.split('.')[0] || '').toUpperCase() === '46A' ? '46A' : '47A');
     const merge = (base: LCClause[], field: '46A' | '47A', replaceAll?: boolean): LCClause[] => {
@@ -656,12 +663,78 @@ export function applyAmendments(lc: LCDetails, amendments: LCAmendment[] = []): 
       ...out,
       field46AClauses: merge(out.field46AClauses || [], '46A', a.replacesAll46A),
       field47AClauses: merge(out.field47AClauses || [], '47A', a.replacesAll47A),
-      ...(a.goodsDescriptionReplacement?.trim() ? { goodsDescriptionVerbatim: a.goodsDescriptionReplacement.trim(), goodsItems: undefined } : {}),
+      ...(a.goodsDescriptionReplacement?.trim() ? { goodsDescriptionVerbatim: a.goodsDescriptionReplacement.replace(/^\s*\/REPALL\/\s*/i, '').trim(), goodsItems: undefined } : {}),
       ...(a.tenor?.trim() ? { tenor: a.tenor.trim() } : {}),
       ...(a.drawee?.trim() ? { drawee: a.drawee.trim() } : {})
     };
   }
   return withApplicantContinuation(out);
+}
+
+/**
+ * An MT707 whose 45B / 46B / 47B carry "/REPALL/" replaces the whole field. When the amendment reader left that
+ * text in the narrative only (LOL/0321 3rd amendment: new 46A with new H.S. codes, nothing in patchedClauses),
+ * the sections are read here: the one listing documents (draft, invoice, B/L, packing list ...) is 46A, the one
+ * with quantities and prices is 45A, any other numbered list is 47A.
+ */
+const AMEND_DOC_WORDS = [/\bDRAFTS?\b|BILLS?\s+OF\s+EXCHANGE/i, /\bINVOICES?\b(?<!PROFORMA\s+INVOICES?)/i, /BILLS?\s+OF\s+L[AO]{1,2}DING|AIR\s*WAY\s*BILL|LORRY\s+RECEIPT|TRUCK\s+RECEIPT/i, /PACKING\s+LIST/i, /CERTIFICATE\s+OF\s+ORIGIN/i];
+const CLAUSE_MARK = /(?:^|\n)[ \t]*(\(\s*(\d{1,2})\s*\)|(\d{1,2})[.)](?!\d))[ \t]*/g;
+export function splitNumberedClauses(text: string, field: '46A' | '47A'): LCClause[] {
+  const marks = Array.from(text.matchAll(CLAUSE_MARK));
+  return marks.map((m, k) => {
+    const n = Number(m[2] || m[3]);
+    const body = text.slice(m.index! + m[0].length, k + 1 < marks.length ? marks[k + 1].index : undefined);
+    return { id: `${field}.${n}`, field, clauseNumber: n, clauseMarker: m[1].trim(), verbatimText: body.split('\n').map(l => l.trim()).filter(Boolean).join('\n') } as LCClause;
+  }).filter(c => c.verbatimText);
+}
+function withRepallFromNarrative(a: LCAmendment, lc: LCDetails): LCAmendment {
+  const text = String(a.narrative || '');
+  if (!/\/REPALL\//i.test(text)) return a;
+  const has46 = (a.patchedClauses || []).some(c => /^46A/i.test(String(c.field || c.id)));
+  const has47 = (a.patchedClauses || []).some(c => /^47A/i.test(String(c.field || c.id)));
+  const out: LCAmendment = { ...a, patchedClauses: [...(a.patchedClauses || [])] };
+  const sections = text.split(/\/REPALL\/\s*/i).slice(1).map(s => s.replace(/\n\s*\d{2}[A-Z]?\s*:[^\n]*$/s, '').trim()).filter(Boolean);
+  sections.forEach((s, k) => {
+    const docScore = AMEND_DOC_WORDS.filter(re => re.test(s)).length;
+    const keep = (field: '46A' | '47A') => {
+      const old = new Map(((field === '46A' ? lc.field46AClauses : lc.field47AClauses) || []).map(c => [c.id, c]));
+      return splitNumberedClauses(s, field).map(c => ({ ...(old.get(c.id) || {}), ...c }) as LCClause);
+    };
+    if (docScore >= 2) {
+      if (!has46) { out.replacesAll46A = true; out.patchedClauses!.push(...keep('46A')); }
+    } else if (k === 0 && /\bQUANTITY|\bQTY\b|UNIT\s+PRICE|\bKGS?\b/i.test(s)) {
+      if (!a.goodsDescriptionReplacement?.trim()) out.goodsDescriptionReplacement = s;
+    } else if (!has47 && splitNumberedClauses(s, '47A').length) {
+      out.replacesAll47A = true; out.patchedClauses!.push(...keep('47A'));
+    }
+  });
+  return out;
+}
+
+/**
+ * "2/SALE CONTRACT NO. S/0167/26-27" in 45A, while 46A asks for "CONTRACT NO. S/0167/26-27 DATED 09 SEPTEMBER 2026"
+ * (LOL/0440): the contract line carries the date the LC gives it.
+ */
+function withContractDates(goods: string, clauses: LCClause[]): string {
+  const DATE = String.raw`(\d{1,2}(?:ST|ND|RD|TH)?\s+[A-Z]{3,9}\.?,?\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|[A-Z]{3,9}\.?\s+\d{1,2},?\s+\d{4})`;
+  const clauseText = clauses.map(c => c.verbatimText).join(' ').replace(/\s+/g, ' ');
+  return goods.split('\n').map(line => {
+    const m = line.match(/\bCONTRACT\s+(?:NO\.?|NUMBER)\s*[:\-]?\s*([A-Z]{1,4}\/\d{3,5}[A-Z]?\/\d{2}-\d{2})\s*\.?\s*$/i);
+    if (!m) return line;
+    const ref = m[1].replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+    const date = clauseText.match(new RegExp(String.raw`${ref}\s*,?\s*(?:DATED|DTD\.?|DATE[D:]?|DT\.?)\s*:?\s*${DATE}`, 'i'))?.[1];
+    return date ? `${line.replace(/[.\s]+$/, '')} DATED ${date.toUpperCase()}` : line;
+  }).join('\n');
+}
+
+/** Lahoti types every document in capitals; an LC written in mixed case (LOL/0481) is printed the same way. */
+export function upperCaseLC<T>(value: T): T {
+  if (typeof value === 'string') return value.toUpperCase() as unknown as T;
+  if (Array.isArray(value)) return value.map(upperCaseLC) as unknown as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, /^(?:id|field)$/.test(k) ? v : upperCaseLC(v)])) as T;
+  }
+  return value;
 }
 
 /**
@@ -685,6 +758,47 @@ function withApplicantContinuation(lc: LCDetails): LCDetails {
 function allLCClauses(lc: LCDetails, amendments: LCAmendment[] = []): LCClause[] {
   const a = amendments.length ? applyAmendments(lc, amendments) : lc;
   return [...(a.field46AClauses || []), ...(a.field47AClauses || [])];
+}
+
+/**
+ * The exporter's address: field 59, unless 47A gives it again in full ("BENEFICIARY'S ADDRESS: 307, ARUN CHAMBERS, ...",
+ * LOL/0440; "PLS READ BENEFICIARY AS FOLLOWS: ...", LOL/0481). When 59 names only the town ("MUMBAI, INDIA"), the
+ * pre-shipment invoice's address is used: the documents always carry the full address.
+ */
+export function beneficiaryAddress(lc: LCDetails, clauses: LCClause[], name: string, draftAddress?: string): string {
+  const key = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  for (const c of clauses) {
+    const t = c.verbatimText.trim().replace(/^\+?\s*(?:\(?\d{1,2}[).]\s*)?/, '');
+    const m = t.match(/^(?:PLS\.?\s+|PLEASE\s+)?(?:TO\s+)?READ\s+(?:THE\s+)?BENEFICIARY'?S?\s+(?:NAME\s+(?:AND|&)\s+)?(?:FULL\s+)?(?:ADDRESS\s+)?AS\s+(?:FOLLOWS|UNDER|BELOW)\s*[:\-]?\s*([\s\S]+)$/i)
+      || t.match(/^(?:THE\s+)?BENEFICIARY'?S?\s+(?:FULL\s+|COMPLETE\s+)?ADDRESS\s*(?:IS|SHOULD\s+BE\s+READ\s+AS|TO\s+BE\s+READ\s+AS)?\s*[:\-]\s*([\s\S]+)$/i);
+    if (!m) continue;
+    const lines = m[1].split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length && name && key(lines[0]).startsWith(key(name))) lines[0] = lines[0].slice(lines[0].toUpperCase().indexOf(name.toUpperCase()) + name.length).replace(/^[\s,.]+/, '');
+    const addr = lines.filter(Boolean).join('\n');
+    if (/\d/.test(addr)) return addr;
+  }
+  const own = (lc.beneficiary?.address || '').trim();
+  const bare = own && !/\d/.test(own) && own.split(/[,\n]/).filter(p => p.trim()).length <= 3;
+  return completeExporterAddress((bare ? draftAddress : own) || draftAddress || own, bare || !own);
+}
+
+/** Lahoti's registered address in full, as the final sets print it when the LC gives no street address. */
+export const LAHOTI_REGISTERED_ADDRESS = '307, ARUN CHAMBERS, TARDEO ROAD,\nMUMBAI CENTRAL, MUMBAI,\nMAHARASHTRA, 400034, INDIA';
+
+/**
+ * The exporter address as LC field 59 writes it, short form included ("... MUMBAI-400034, INDIA.", LOL/0138, 0454:
+ * the docs team accepts it), with a misspelt word put right ("MAHARASHTHA", LOL/0457). When 59 names only the town
+ * ("MUMBAI, INDIA", LOL/0440) the full registered address is printed, as on that set. Any other address is left alone.
+ */
+export function completeExporterAddress(address: string, expand = false): string {
+  const words = (t: string) => (t.toUpperCase().replace(/(\d)\s+(\d)/g, '$1$2').match(/[A-Z0-9]+/g) || []);
+  const full = words(LAHOTI_REGISTERED_ADDRESS);
+  const own = words(address);
+  if (!own.length) return address;
+  const near = (a: string, b: string) => a === b || (a.length >= 6 && editDistance(a, b, 1) <= 1);
+  if (!own.every(w => full.some(f => near(w, f)))) return address;
+  if (!full.every(f => own.some(w => near(w, f)))) return expand ? LAHOTI_REGISTERED_ADDRESS : address.replace(/[A-Za-z]{6,}/g, w => full.find(f => near(w.toUpperCase(), f)) || w);
+  return address.replace(/[A-Za-z]{6,}/g, w => full.find(f => near(w.toUpperCase(), f)) || w);
 }
 
 /** SWIFT style YYMMDD as printed on the LC ("260416"). */
@@ -808,10 +922,81 @@ export function lcReferenceParts(lc: LCDetails, ids: LCIdentifiers, clauses: LCC
   };
 }
 
+// ---------------------------------------------------------------------------
+// H.S. codes: the LC's, for the shipped product only; or, when the LC gives none, the pre-shipment HSN
+// ---------------------------------------------------------------------------
+
+const HS_CODE = String.raw`\d{4}\s?\.?\s?\d{2}(?:\s?\.?\s?\d{2,4})?`;
+const HS_QUALIFIER = /^(?:INDIA|INDIAN|EXPORTER'?S?|IMPORTER'?S?|EXPORTING|IMPORTING|BANGLADESH|VIETNAM|GERMANY|CHINA|NEPAL|EGYPT|TURKEY|[A-Z]+(?:LAND|STAN|IA))$/i;
+
+/**
+ * Every H.S. code the LC states, kept for the shipped heading (first 6 digits of the pre-shipment HSN), with the
+ * labels the LC gives: "INDIA H.S.CODE:5205.13.10,5205.23.10 AND BANGLADESH H.S.CODE: 5205.13.00,5205.23.00"
+ * (LOL/0321) gives "INDIA H.S. CODE: 5205.23.10, BANGLADESH H.S. CODE: 5205.23.00"; codes labelled one by one
+ * ("5205.34.00(IMPORTER), 5205.34.10(EXPORTER)") keep their labels. Empty when the LC states none.
+ */
+export function lcHsCodeText(text: string, hsPrefix = ''): string {
+  const t = (text || '').replace(/\s+/g, ' ');
+  const one = String.raw`(?:${HS_CODE})(?:\s*\([A-Z ]+\))?`;
+  const re = new RegExp(String.raw`(?:\b([A-Z]+)\s+)?H\.?\s*S\.?\s*CODES?\s*(?:NO\.?|NUMBER)?\s*[:\-.]?\s*(${one}(?:\s*[,\/]\s*${one})*)`, 'gi');
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const m of t.matchAll(re)) {
+    const codes = m[2].split(/\s*[,\/]\s*/).map(c => c.trim().replace(/(?<=[\d.])\s+(?=[\d.])/g, '')).filter(Boolean);
+    const keep = codes
+      .filter(c => !hsPrefix || c.replace(/\D/g, '').startsWith(hsPrefix))
+      .filter(c => !seen.has(c.replace(/\D/g, '')));
+    keep.forEach(c => seen.add(c.replace(/\D/g, '')));
+    if (!keep.length) continue;
+    const qual = m[1] && HS_QUALIFIER.test(m[1]) ? `${m[1].toUpperCase()} ` : '';
+    parts.push(`${qual}H.S. CODE: ${keep.join(', ')}`);
+  }
+  return parts.join(', ');
+}
+
+/**
+ * Exporter HSN for a cotton yarn the pre-shipment invoice does not code itself (a second count in the same
+ * shipment, LOL/0481: NE 36/1 next to NE 30/1 52052310): heading 5205 by combed / carded, single / multiple and
+ * the count (metric number = 1.6934 x Ne), keeping the invoice HSN's national digits. '' for anything else.
+ */
+export function cottonYarnHsn(description: string, invoiceHsn: string): string {
+  const base = (invoiceHsn || '').replace(/\D/g, '');
+  const m = (description || '').match(/\bNE\s*(\d+)\s*\/\s*(\d+)/i);
+  if (!m || !base.startsWith('5205') || base.length < 6) return '';
+  const ne = Number(m[1]);
+  const ply = Number(m[2]);
+  const combed = /\bCOMBED\b/i.test(description) && !/\bCARDED\b/i.test(description);
+  const nm = ne * 1.6934;
+  const digit = nm <= 14 ? 1 : nm <= 43 ? 2 : nm <= 52 ? 3 : nm <= 80 ? 4 : 5;
+  const group = (ply > 1 ? 3 : 1) + (combed ? 1 : 0);
+  return `5205${group}${digit}${base.slice(6)}`;
+}
+
+/**
+ * How each destination's clerk writes what the LC leaves open, as seen on the final sets:
+ * - Vietnam (LOL/0440): H.S. code as the importer / exporter pair, "LETTER OF CREDIT NUMBER .. DATE .. OF <issuing bank>".
+ * - Germany (LOL/0481) and other destinations: the exporter's code only, "HS CODE: 52052310".
+ * Bangladesh LCs name their own codes and wording, which always win over this.
+ */
+export function destinationStyle(country: string): { hsPair: boolean; lcNumberWithBank: boolean } {
+  const vietnam = /\bVIET\s*NAM\b/i.test(country || '');
+  return { hsPair: vietnam, lcNumberWithBank: vietnam };
+}
+
+/** "H.S. CODE: 52051300(IMPORTER), H.S.CODE:52051310(EXPORTER)" (LOL/0440), or "HS CODE: 52052310" (LOL/0481): the HSN as Lahoti prints it when the LC names no code. */
+export function hsnPairText(hsn: string, pair = true): string {
+  const code = (hsn || '').replace(/\D/g, '');
+  if (code.length < 6) return '';
+  if (!pair) return `HS CODE: ${code}`;
+  return code.length > 6
+    ? `H.S. CODE: ${code.slice(0, 6)}${'0'.repeat(code.length - 6)}(IMPORTER), H.S.CODE:${code}(EXPORTER)`
+    : `H.S. CODE: ${code}`;
+}
+
 /** "H.S.CODE NO. 5209.12.00, TIN NO. 714245426517," / "IRC NO. BA-0169290, BIN NO. 000358148-0303." */
 export function formatIdLines(p: { hsCode?: string; tin?: string; irc?: string; bin?: string }): string[] {
   const parts = [
-    p.hsCode && `H.S.CODE NO. ${p.hsCode}`,
+    p.hsCode && (/H\.?\s*S\.?\s*CODE/i.test(p.hsCode) ? p.hsCode : `H.S.CODE NO. ${p.hsCode}`),
     p.tin && `TIN NO. ${p.tin}`,
     p.irc && `IRC NO. ${p.irc}`,
     p.bin && `BIN NO. ${p.bin}`
@@ -848,7 +1033,8 @@ const INCOTERM_RE = /\b(?:CPT|CFR|CIF|FOB|FCA|CIP|DAP|DPU|EXW|DDP)[,\s]+[^\n]*?\
 
 export function extractIncotermLine(lc: LCDetails): string {
   const src = lc.goodsDescriptionVerbatim || '';
-  const m = src.match(INCOTERM_RE) || src.match(/\b(?:CPT|CFR|CIF|FOB|FCA|CIP|DAP|DPU|EXW|DDP)\s+[A-Z][A-Z ,]+/);
+  // "... VIETNAM AS PER\nINCOTERMS 2020" (LOL/0440): the Incoterms edition stays with the term
+  const m = src.match(INCOTERM_RE) || src.replace(/\s+/g, ' ').match(/\b(?:CPT|CFR|CIF|FOB|FCA|CIP|DAP|DPU|EXW|DDP)\s+[A-Z][A-Z ,]+?(?:\s*(?:AS\s+PER\s+)?\(?INCOTERMS?\s*\d{4}\)?|(?=\s*[.\n]|$|\s+(?:PROFORMA|AS\s+PER|LETTER|L\/C)\b))/) || src.match(/\b(?:CPT|CFR|CIF|FOB|FCA|CIP|DAP|DPU|EXW|DDP)\s+[A-Z][A-Z ,]+/);
   if (!m) return '';
   return m[0]
     .replace(/^([A-Z]{3})\s*,\s*/, '$1 ')
@@ -874,7 +1060,18 @@ export interface LcGoodsBlock {
   quantity: number;
   uom: string;
   unitPrice: number;
+  /** lines the LC writes for this product after its quantity / price ("AS PER SALES CONTRACT S/0245/26-27 DT. 22.10.2026", LOL/0481) */
+  tail?: string;
 }
+
+// A line with nothing in it but punctuation: the "." / "," paragraph breaks of a SWIFT 45A
+const isSeparatorLine = (l: string) => !l.trim() || /^[\s.,:;\-+]+$/.test(l);
+// What the LC says about one product's quantity besides the quantity itself: tolerance, unit price, amount, latest
+// shipment date ("(+/-5 PCT)", "UNIT PRICE: 3.07 USD/KG", "AMOUNT: USD 138,518.40", "LATEST FOR SHIPMENT: 31-OCT-2026", LOL/0440).
+// The documents state the quantity shipped instead, so these lines go with the quantity.
+const QTY_ATTRIBUTE_LINE = /^\s*[+\-]?\s*(?:\(?\s*\+\s*\/?\s*-\s*\d+(?:\.\d+)?\s*(?:PCT|%|PERCENT)\s*\)?|(?:UNIT\s+)?PRICE\b|(?:TOTAL\s+)?AMOUNT\b|(?:TOTAL\s+)?VALUE\b|LATEST\s+(?:FOR\s+|DATE\s+(?:OF|FOR)\s+)?SHIPMENT\b|TOLERANCE\b|[A-Z]{3}\s*[\d,]+(?:\.\d+)?\s*(?:\/|PER)\s*[A-Z]+\b)/i;
+// "01.NE 26/1 ...", "1/SALE CONTRACT ...", "2) ...": where a product of a numbered 45A list starts
+const ITEM_START_LINE = /^\s*\(?0?\d{1,2}\s*(?:[.)\/]|\s*-)\s*\S/;
 
 /**
  * Splits 45A into its products and the text shared by all of them (end-use statement, proforma
@@ -889,20 +1086,53 @@ export function splitLcGoods(raw45A: string): { blocks: LcGoodsBlock[]; common: 
   if (matches.length < 2) return null;
   const blocks: LcGoodsBlock[] = [];
   let prevEnd = 0;
-  for (const m of matches) {
+  // Past the quantity: the rest of its line and the product's own tolerance / price / amount / shipment-date lines
+  const skipAttributes = (from: number) => {
+    let at = from;
+    const lineEnd = text.indexOf('\n', at);
+    const rest = text.slice(at, lineEnd < 0 ? undefined : lineEnd);
+    if (isSeparatorLine(rest) || QTY_ATTRIBUTE_LINE.test(rest) || /^\s*[,;]/.test(rest)) at = lineEnd < 0 ? text.length : lineEnd + 1;
+    else return at;
+    while (at < text.length) {
+      const end = text.indexOf('\n', at);
+      const line = text.slice(at, end < 0 ? undefined : end);
+      if (!QTY_ATTRIBUTE_LINE.test(line)) break;
+      at = end < 0 ? text.length : end + 1;
+    }
+    return at;
+  };
+  let head = '';
+  matches.forEach((m, k) => {
+    let lines = text.slice(prevEnd, m.index).split('\n').map(l => l.trim()).filter(l => !isSeparatorLine(l));
+    // lines above the first numbered product belong to all of them ("YARN FOR 100 PERCENT EXPORT ORIENTED ...", LOL/0321)
+    const first = lines.findIndex(l => ITEM_START_LINE.test(l));
+    if (k === 0 && first > 0) {
+      head = lines.slice(0, first).join('\n');
+      lines = lines.slice(first);
+    }
     blocks.push({
-      description: text.slice(prevEnd, m.index).split('\n').map(l => l.trim()).filter(Boolean).join('\n'),
+      description: lines.join('\n'),
       quantity: num(m[1]),
       uom: singularUom(m[2]),
       unitPrice: num(m[3])
     });
-    prevEnd = m.index! + m[0].length;
-  }
-  return { blocks, common: text.slice(prevEnd).replace(LC_TOTAL_RE, '\n') };
+    prevEnd = skipAttributes(m.index! + m[0].length);
+  });
+  const common = text.slice(prevEnd).replace(LC_TOTAL_RE, '\n').split('\n').filter(l => !isSeparatorLine(l)).join('\n');
+  return { blocks, common, ...(head ? { head } : {}) };
 }
 
-// "112800.00 KG @3.13 USD 353064.00" — one row of a 45A laid out as QUANTITY / RATE / AMOUNT columns
-const TABLE_ROW_RE = /^\s*([\d,]+(?:\.\d+)?)\s*(YARDS?|YDS?|KGS?|KILOGRAMS?|MTRS?|METERS?|METRES?|PCS|PIECES|LBS)\.?\s*@\s*(?:[A-Z]{3}\s*)?([\d.,]+)(?:\s*(?:\/|PER)\s*[A-Z]+)?\s*(?:[A-Z]{3}\s*)?[\d,]+(?:\.\d+)?\s*$/i;
+/** "5.000,00" / "16.800,00" / "3,360" written the European way in a row that uses it (LOL/0481); else "1,234.50". */
+function rowNumber(s: string, european: boolean): number {
+  const t = String(s || '').trim();
+  if (!european) return num(t);
+  return Number(t.replace(/\./g, '').replace(',', '.')) || 0;
+}
+
+// "112800.00 KG @3.13 USD 353064.00" / "5.000,00 KG USD 3,360 / KG USD 16.800,00" — one row of a 45A laid out as
+// QUANTITY / RATE / AMOUNT columns
+const TABLE_ROW_RE = /^\s*([\d.,]+)\s*(YARDS?|YDS?|KGS?|KILOGRAMS?|MTRS?|METERS?|METRES?|PCS|PIECES|LBS)\.?\s*(?:@\s*(?:[A-Z]{3}\s*)?|[A-Z]{3}\s+)([\d.,]+)(?:\s*(?:\/|PER)\s*[A-Z]+)?\s*(?:[A-Z]{3}\s*)?[\d.,]+\s*$/i;
+const EUROPEAN_ROW = /\d\.\d{3},\d|\b\d{1,3},\d{2}\b(?![\d.,])|\b\d{1,3},\d{3}\s*(?:\/|PER)\b/;
 const TABLE_HEADER_RE = /^\s*(?:QUANTITY|QTY)\s+(?:RATE|PRICE|UNIT\s+PRICE)\b/i;
 const TABLE_TOTAL_RE = /^\s*TOTAL\s+(?:QUANTITY|QTY|PRICE|AMOUNT|VALUE)\b/i;
 
@@ -914,27 +1144,42 @@ export function splitTableGoods(raw45A: string): { head: string; blocks: LcGoods
   const lines = (raw45A || '').replace(/\r/g, '').split('\n');
   const rows = lines.map((l, i) => (TABLE_ROW_RE.test(l) ? i : -1)).filter(i => i >= 0);
   if (!rows.length) return null;
-  const isSep = (l: string) => !l.trim() || /^[\s.,:;\-]+$/.test(l);
+  const isSep = isSeparatorLine;
   const blocks: LcGoodsBlock[] = [];
+  const starts: number[] = [];
   let prev = -1;
   let headEnd = -1;
   rows.forEach((r, k) => {
     let e = r - 1;
     while (e > prev && TABLE_HEADER_RE.test(lines[e])) e--;
     let s = e;
+    // back to the paragraph break; lines right after the previous row ("AS PER SALES CONTRACT ...") are that row's
     while (s - 1 > prev && !isSep(lines[s - 1]) && !/\.\s*$/.test(lines[s - 1])) s--;
     if (k === 0) headEnd = s;
+    starts.push(s);
     const m = TABLE_ROW_RE.exec(lines[r])!;
+    const european = EUROPEAN_ROW.test(lines[r]);
     blocks.push({
       description: lines.slice(s, e + 1).map(l => l.trim()).filter(l => l && !isSep(l)).join('\n'),
-      quantity: num(m[1]),
+      quantity: rowNumber(m[1], european),
       uom: singularUom(m[2]),
-      unitPrice: num(m[3])
+      unitPrice: rowNumber(m[3], european)
     });
     prev = r;
   });
+  // A product's own lines after its row, up to the paragraph break before the next product (or the shared text)
+  let commonFrom = prev + 1;
+  blocks.forEach((b, k) => {
+    const from = rows[k] + 1;
+    let to = k + 1 < rows.length ? starts[k + 1] : lines.findIndex((l, i) => i >= from && isSep(l));
+    if (to < 0) to = from;
+    const own = lines.slice(from, to).map(l => l.trim());
+    const tail = own.slice(0, own.findIndex(isSep) < 0 ? own.length : own.findIndex(isSep)).filter(l => !TABLE_TOTAL_RE.test(l));
+    if (tail.length) b.tail = tail.join('\n');
+    if (k === blocks.length - 1) commonFrom = from + tail.length;
+  });
   const head = cleanGoodsDescriptionVerbatim(lines.slice(0, Math.max(headEnd, 0)).join('\n'));
-  const common = cleanGoodsDescriptionVerbatim(lines.slice(prev + 1).filter(l => !TABLE_TOTAL_RE.test(l)).join('\n'));
+  const common = cleanGoodsDescriptionVerbatim(lines.slice(commonFrom).filter(l => !TABLE_TOTAL_RE.test(l) && !isSep(l)).join('\n'));
   return { head, blocks, common };
 }
 
@@ -1021,7 +1266,10 @@ function rejoinWrapped(text: string): string[] {
     const line = raw.replace(/[ \t]+/g, ' ').replace(/^\.(?=\S)/, '').trim();
     if (!line || line === '.') continue;
     const prev = out[out.length - 1];
-    if (prev && prev.length >= 50 && !/[.:;)]$/.test(prev) && !/^[A-Z][A-Z .\/&]{1,30}:/.test(line)) out[out.length - 1] = `${prev} ${line}`;
+    // a SWIFT line is 65 characters: when the next word would still have fitted, the LC broke the line on purpose
+    // ("PACKING IN 12 LAYERS PALLETS WITH CARTON BOXES ON TOP" / "1 FCL X 40 HQ FT CONTAINER", LOL/0481)
+    const fitted = prev && prev.length + 1 + line.split(' ')[0].length <= 65;
+    if (prev && prev.length >= 50 && !fitted && !/[.:;)]$/.test(prev) && !/^[A-Z][A-Z .\/&]{1,30}:/.test(line)) out[out.length - 1] = `${prev} ${line}`;
     else out.push(line);
   }
   return out;
@@ -1089,7 +1337,7 @@ export function shippedLcItems(lc: LCDetails, draft: Pick<ExportData, 'lineItems
  * 45A for ONE shipment of a multi-product LC: only the products shipped (each with the quantity
  * shipped), followed by the lines 45A states for all products.
  */
-export function buildMultiItemGoodsDescription(lc: LCDetails, shipped: Array<{ lcIndex: number; quantity: number; uom: string }>): { perItem: string[]; common: string[] } | null {
+export function buildMultiItemGoodsDescription(lc: LCDetails, shipped: Array<{ lcIndex: number; quantity: number; uom: string; hsLine?: string }>): { perItem: string[]; common: string[] } | null {
   const parsed = splitLcGoods(lc.goodsDescriptionVerbatim || '');
   let blocks: LcGoodsBlock[];
   let common: string;
@@ -1116,7 +1364,10 @@ export function buildMultiItemGoodsDescription(lc: LCDetails, shipped: Array<{ l
     .map((s, k) => [
       ...(k === 0 ? headLines : []),
       ...blocks[s.lcIndex].description.split('\n').map(typesetLcLine).filter(Boolean),
-      s.quantity > 0 ? fmtQty(s.quantity, s.uom || blocks[s.lcIndex].uom) : ''
+      s.quantity > 0 ? fmtQty(s.quantity, s.uom || blocks[s.lcIndex].uom) : '',
+      // each product's own H.S. code when the LC names none (LOL/0481), then its own lines from 45A
+      s.hsLine || '',
+      ...(blocks[s.lcIndex].tail || '').split('\n').map(l => typesetLcLine(l.trim())).filter(Boolean)
     ].filter(Boolean).join('\n'));
   return { perItem, common: rejoinWrapped(shipmentWording(common)).flatMap(l => wrapLine(typesetLcLine(l))) };
 }
@@ -1131,14 +1382,33 @@ function shipmentWording(text: string): string {
     .split('\n').map(l => ((l.match(/'/g) || []).length === 1 ? l.replace(/(\w)'(?=\.)/, '$1') : l)).join('\n');
 }
 
-export function buildShipmentGoodsDescription(raw45A: string, quantity: number, uom: string): string {
+/**
+ * The product line Lahoti adds above QUANTITY when the LC's 45A names no product ("YARN FOR 100 PCT.EXPORT ORIENTED
+ * READYMADE GARMENTS INDUSTRY ... AS PER PROFORMA INVOICE", LOL/0204): the sale contract's wording of the yarn,
+ * led by its count: "NE 28/1 100% BCI COTTON COMBED COMPACT GREY YARN ON CONE FOR KNITTING." '' when the 45A
+ * already names a count, or the contract has no yarn count.
+ */
+export function contractProductLine(goods45A: string, contractGoods: string, shippedText = ''): string {
+  if (COUNT_RE.test(goods45A || '')) return '';
+  const count = (contractGoods || '').match(COUNT_RE) || (shippedText || '').match(COUNT_RE);
+  if (!count) return '';
+  const lines = (contractGoods || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const wording = lines.filter(l => !COUNT_RE.test(l)).sort((a, b) => b.length - a.length)[0]
+    || lines.find(l => COUNT_RE.test(l)) || '';
+  if (!wording) return '';
+  const ne = `NE ${count[1]}/${count[2]}`;
+  const line = COUNT_RE.test(wording) ? wording : `${ne} ${wording}`;
+  return line.toUpperCase().replace(/[.\s]*$/, '.');
+}
+
+export function buildShipmentGoodsDescription(raw45A: string, quantity: number, uom: string, productLine = ''): string {
   const table = splitTableGoods(raw45A);
   if (table && table.blocks.length === 1) {
     const product = table.blocks[0].description;
-    raw45A = [table.head, product, `QUANTITY ${table.blocks[0].quantity} ${table.blocks[0].uom}`, table.common].filter(Boolean).join('\n');
+    raw45A = [table.head, product, `QUANTITY ${table.blocks[0].quantity} ${table.blocks[0].uom}`, table.blocks[0].tail, table.common].filter(Boolean).join('\n');
   }
   let text = shipmentWording(cleanGoodsDescriptionVerbatim(raw45A || '').replace(/\r/g, ''));
-  const qtyLine = quantity > 0 ? fmtQty(quantity, uom) : '';
+  const qtyLine = [productLine, quantity > 0 ? fmtQty(quantity, uom) : ''].filter(Boolean).join('\n');
 
   const qtyRe = new RegExp(LC_QTY_SRC, 'i');
   const totalRe = LC_TOTAL_RE;
@@ -1210,8 +1480,15 @@ function formatPartyBlock(party: string, country?: string): string[] {
   const text = party.replace(/\s+/g, ' ').trim().replace(/[.,;\s]+$/, '');
   const nameMatch = text.match(/^(.*?\b(?:PLC|LTD|LIMITED|N\.A)\b\.?)(\s*,)?\s*(.*)$/i) || text.match(/^(.*?\bBANK\b)(\s*,)?\s*(.*)$/i);
   if (!nameMatch) return formatAddressLines(text, country);
-  const name = nameMatch[1].trim();
-  const rest = nameMatch[3].trim();
+  let name = nameMatch[1].trim();
+  let rest = nameMatch[3].trim();
+  // "... COMMERCIAL BANK-TAY NINH BRANCH" (LOL/0440): the branch written onto the name stays with it
+  if (!nameMatch[2] && /^-\s*\S/.test(rest)) {
+    const cut = rest.search(/,/);
+    name = `${name}${cut < 0 ? rest : rest.slice(0, cut)}`.trim();
+    rest = cut < 0 ? '' : rest.slice(cut + 1).trim();
+    if (!rest) return [name.replace(/[.,]?$/, '.')];
+  }
   if (!rest) return [name];
   return [name + (nameMatch[2] ? ',' : ''), ...formatAddressLines(rest, country)];
 }
@@ -1371,7 +1648,8 @@ function docPort(lcPort: string | undefined, actualPort: string | undefined, cou
   const lcClean = normalizePort((lcPort || '').replace(/\s+BY\s+(?:SEA|AIR|ROAD)\b/i, ''));
   const generic = !lcClean || /\bANY\b/.test(lcClean);
   const port = generic ? portFromTerminal(normalizePort(actualPort || ''), country) || lcClean : lcClean;
-  if (port && country && !generic && !port.includes(country)) return `${port}, ${country}`;
+  // the actual port where the LC says "ANY PORT IN ..." also carries its country ("HOCHIMINH CITY, VIETNAM", LOL/0440)
+  if (port && country && !port.includes(country) && (!generic || port !== lcClean)) return `${port}, ${country}`;
   return port;
 }
 
@@ -1506,6 +1784,10 @@ function parseDeclarationRecipients(clauseText: string): Array<{ party: string; 
 /** Consignee block as LC 46A asks for it ("TO THE ORDER OF <bank>" + bank BIN). */
 export function buildLcConsignee(lc: LCDetails, clauses: LCClause[] = allLCClauses(lc)): string {
   const country = destinationCountry(lc);
+  // "BILLS OF LADING, ISSUED TO ORDER, BLANK ENDORSED" (LOL/0481): consigned to order, no bank named
+  const toOrder = clauses.some(c => /BILLS?\s+OF\s+L[AO]{1,2}DING|WAYBILL|AIR\s*WAY\s*BILL|TRANSPORT\s+DOCUMENT/i.test(c.verbatimText)
+    && /\b(?:ISSUED|MADE\s+OUT|CONSIGNED|DRAWN)\s+(?:TO\s+|TO\s+THE\s+)?ORDER\b(?!\s+OF\b)/i.test(c.verbatimText.replace(/\s+/g, ' ')));
+  if (!findConsigneeParty(clauses) && toOrder) return 'TO ORDER';
   const party = findConsigneeParty(clauses)
     || [lc.issuingBank?.name, lc.issuingBank?.address, lc.issuingBank?.city].filter(Boolean).join(', ');
   const lines = ['TO THE ORDER OF', ...formatPartyBlock(party, country)];
@@ -1514,10 +1796,21 @@ export function buildLcConsignee(lc: LCDetails, clauses: LCClause[] = allLCClaus
   return lines.join('\n');
 }
 
+/** "CIF ANY PORT IN HO CHI MINH CITY": the shipped documents name the port itself (LOL/0440). */
+export function withoutAnyPort(text: string): string {
+  return (text || '').replace(/\b(CFR|CIF|CNF|C&F|CPT|CIP|FOB|DAP|DDP)\s+ANY\s+(?:SEA\s*)?PORTS?\s+(?:IN|OF|AT)\s+/gi, '$1 ');
+}
+
 /** Incoterm (45A), LC reference line and tenor (42C) for the "Terms of Delivery and Payment" box. */
 export function buildLcTerms(lc: LCDetails): { incoterm: string; lcLine: string; tenor: string; block: string } {
-  const incoterm = extractIncotermLine(lc);
-  const tenorRaw = (lc.tenor || '').replace(/[.\s]+$/, '').trim();
+  // "CIF ANY PORT IN HO CHI MINH CITY, VIETNAM AS PER INCOTERMS 2020" -> "CIF HO CHI MINH CITY, VIETNAM (INCOTERMS 2020)" (LOL/0440)
+  const incoterm = withoutAnyPort(extractIncotermLine(lc)).replace(/\s+AS\s+PER\s+(INCOTERMS?\s*\d{4})\s*$/i, ' ($1)');
+  // "... FROM THE DATE OF BILL OF LOADING FOR FULL INVOICE VALUE" (LOL/0321): the tenor only, and the transport
+  // document by its name ("BILL OF LOADING" is a SWIFT typing slip the docs team always corrects)
+  const tenorRaw = (lc.tenor || '').replace(/\s+/g, ' ')
+    .replace(/[\s,]+FOR\s+(?:THE\s+)?(?:FULL\s+|100\s*(?:PCT|%|PERCENT)\s+(?:OF\s+)?(?:THE\s+)?)?INVOICE\s+VALUE\b.*$/i, '')
+    .replace(/\bBILL\s+OF\s+LOADING\b/gi, 'BILL OF LADING')
+    .replace(/[.\s]+$/, '').trim();
   const tenor = tenorRaw ? (/^AT\b/i.test(tenorRaw) ? tenorRaw.toUpperCase() : `AT ${tenorRaw.toUpperCase()}`) : '';
   const lcLine = lc.lcNumber ? `LC NO.${lc.lcNumber} DATE ${toSwiftDate(lc.issueDate)}` : '';
   const block = [[incoterm, lcLine].filter(Boolean).join('\n'), tenor].filter(Boolean).join('\n\n');
@@ -1583,7 +1876,7 @@ export function deriveTenor(lc: LCDetails, clauses: LCClause[] = allLCClauses(lc
 /** Field 78: "DOCUMENTS TO BE DESPATCHED TO STANDARD CHARTERED BANK, 67 GULSHAN AVENUE, DHAKA 1212, BANGLADESH." */
 export function documentsAddressee(lc: LCDetails): string {
   const t = (lc.instructionsToBank || '').replace(/\s+/g, ' ');
-  const m = t.match(/\bDOC(?:UMENT)?S?\b[^.]*?\b(?:DESPATCHED|DISPATCHED|SENT|FORWARDED|MAILED|COURIERED|DELIVERED)\b.*?\bTO\s+(?!US\b|THE\s+APPLICANT\b)(.*?\bBANK\b.*?)(?=\.\s+(?:IN\s+ONE|BY\b|ALL\b|THE\b|PLEASE|WE\b|DOC)|\.?\s*$|\s+IN\s+ONE\s+LOT|\s+BY\s+(?:ANY|REGISTERED|COURIER|SPEED|DHL|FEDEX)|\s\+\s|\s\(\d+\)|\s[A-Z]{1,2}\.\s*[A-Z]{3,})/i);
+  const m = t.match(/\bDOC(?:UMENT)?S?\b[^.]*?\b(?:DESPATCHED|DISPATCHED|SENT|FORWARDED|MAILED|COURIERED|DELIVERED)\b.*?\bTO\s*:?\s*(?!US\b|THE\s+APPLICANT\b)(.*?BANK\b.*?)(?=\.\s+(?:IN\s+ONE|BY\b|ALL\b|THE\b|PLEASE|WE\b|DOC|THROUGH\b)|\s+THROUGH\s+(?:DHL|FEDEX|ANY|REGISTERED|SPEED|COURIER|INTERNATIONAL)\b|\.?\s*$|\s+IN\s+ONE\s+LOT|\s+BY\s+(?:ANY|REGISTERED|COURIER|SPEED|DHL|FEDEX)|\s\+\s|\s\(\d+\)|\s[A-Z]{1,2}\.\s*[A-Z]{3,})/i);
   return m ? m[1].replace(/[\s,.]+$/, '').trim() : '';
 }
 
@@ -1651,7 +1944,7 @@ function mandatedText(t: string): string {
   if (a && DOC_WORDS.test(a[2])) return a[1].split(/(?<!\b[A-Z])\.\s+(?=[A-Z]{2,}\s)|\bQUOTING\s+/i).pop() || '';
   const b = t.match(/^(.*?)\b(?:MUST|SHOULD|SHALL)\s+(?:ALSO\s+)?(?:MENTION|SHOW|BEAR|INDICATE|QUOTE|CONTAIN)\b\s*(?:THE\s+)?(?:BELOW|FOLLOWING)?\s*[:\-]?\s*(.*)$/i);
   if (b && DOC_WORDS.test(b[1]) && !/CERTIFICATE\s+(?:FROM|ISSUED\s+BY)\s+(?:THE\s+)?(?:CARRIER|SHIPPING)/i.test(b[1])) return b[2];
-  const c = t.match(/^(.*?)\bMENTIONING\s+(.*)$/i);
+  const c = t.match(/^(.*?)\bMENTIONING\s*[,:]?\s+(.*)$/i);
   if (c && /\bINVOICES?\b|PACKING\s+LIST|BILLS?\s+OF\s+LADING/i.test(c[1].slice(0, 80)) && !/INSURANCE|ADVI[SC]E/i.test(c[1])) return c[2];
   return '';
 }
@@ -1696,7 +1989,7 @@ function fillMandate(content: string, ctx: MandateContext): string[] {
     s = s.replace(new RegExp(String.raw`${code}(?:\s*,\s*${code})+`, 'g'), list => {
       const codes = list.split(/\s*,\s*/).map(cd => cd.trim());
       const keep = codes.filter(cd => cd.replace(/\D/g, '').startsWith(ctx.hsPrefix));
-      return keep.length && keep.length < codes.length ? keep.map(cd => cd.replace(/(?<=[\d.])\s+(?=[\d.(])/g, '')).join(',') : list;
+      return keep.length && keep.length < codes.length ? keep.map(cd => cd.replace(/(?<=[\d.])\s+(?=[\d.(])/g, '')).join(',') + (list.match(/\s+$/)?.[0] || '') : list;
     });
   }
   return s.split('\n')
@@ -1706,10 +1999,24 @@ function fillMandate(content: string, ctx: MandateContext): string[] {
     .flatMap(l => wrapLine(l));
 }
 
+/**
+ * "PACKING: GOODS MUST BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING ... DURING THE TRANSIT WHICH MUST BE CERTIFIED BY
+ * THE BENEFICIARY IN THE INVOICE AND THE PACKING LIST" (LOL/0204) -> "WE HEREBY CERTIFYING THAT PACKING: GOODS MUST BE
+ * PACKED ... DURING THE TRANSIT." on each document the clause names ('' for the others, and for any other clause).
+ */
+export function certifiedPackingText(text: string, doc: 'INVOICE' | 'PACKING LIST'): string {
+  const t = text.replace(/\s+/g, ' ').trim().replace(/^\+?\s*(?:\(?\d{1,2}\)\s*)?/, '');
+  const m = t.match(/^(PACKING\s*:.*?)[\s,]+WHICH\s+(?:MUST|SHOULD|SHALL|IS\s+TO)\s+BE\s+CERTIFIED\s+BY\s+(?:THE\s+)?BENEFICIARY\s+(?:IN|ON)\s+(.*)$/i);
+  if (!m || !(doc === 'INVOICE' ? /\bINVOICES?\b/i : /PACKING\s+LIST/i).test(m[2])) return '';
+  return `WE HEREBY CERTIFYING THAT ${m[1].replace(/[.\s]+$/, '').toUpperCase()}.`;
+}
+
 /** "THESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY." — a fact about the goods, with no order in it. */
 export function isGoodsStatement(text: string): boolean {
   const t = text.replace(/\s+/g, ' ').trim().replace(/^\+\s*/, '').replace(/^\(?\d{1,2}\)\s*/, '');
-  return /^(?:THESE|THE)\s+(?:GOODS|MERCHANDISES?)\s+(?:ARE\s+|IS\s+|BEING\s+|WILL\s+BE\s+)?(?:IMPORTED|EXPORTED|SHIPPED|PROCURED|PURCHASED)\b/i.test(t)
+  // "IMPORT UNDER BONDED WARE HOUSE LICENCE SYSTEM." (LOL/0204), "GOODS ARE IMPORTED UNDER BONDED WAREHOUSE ARRANGEMENT" (LOL/0321)
+  return (/^(?:(?:THESE|THE)\s+)?(?:GOODS|MERCHANDISES?)\s+(?:ARE\s+|IS\s+|BEING\s+|WILL\s+BE\s+)?(?:IMPORTED|EXPORTED|SHIPPED|PROCURED|PURCHASED)\b/i.test(t)
+    || /^IMPORT(?:ED)?\s+UNDER\s+(?:THE\s+)?BOND/i.test(t))
     && !/\b(?:MUST|SHOULD|SHALL|NOT\s+ACCEPTABLE|CERTIFICATE)\b/i.test(t) && t.length < 160;
 }
 
@@ -1741,6 +2048,11 @@ export function lcMandateBlocks(clauses: LCClause[], ctx: MandateContext, alread
       continue;
     }
     const content = mandatedText(t);
+    // "GOODS ARE IMPORTED UNDER BONDED WAREHOUSE ARRANGEMENT MUST BE MENTIONED IN ALL DOCUMENTS" (LOL/0321)
+    if (content && content !== t && isGoodsStatement(content)) {
+      blocks.push({ clauseId: c.id, lines: wrapLine(typesetLcLine(content.trim().replace(/[.\s]*$/, '.'))) });
+      continue;
+    }
     // "COUNTRY OF ORIGIN TO BE MENTIONED IN ALL DOCUMENTS" (LOL/0457)
     // (only an order for the documents: "... ON EACH PACKAGE/CARTON" is about the goods, LOL/0087)
     if (ctx.originCountry && /^COUNTRY\s+OF\s+ORIGIN$/i.test(content.trim())
@@ -1772,7 +2084,7 @@ function isParticiple(word: string): boolean {
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-18.1';
+export const DOC_GENERATOR_VERSION = '2026-12-21.2';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -1782,11 +2094,26 @@ export function generateFinalDocumentSet(
   shipment?: ShipmentTransportDetails | null
 ): FinalDocumentSet {
   // The LC as amended: /REPALL/ amendments replace 45A / 46A / 47A outright, so their HS codes etc. win
-  const lc = applyAmendments(lcDetails, amendments);
+  const lc = upperCaseLC(applyAmendments(lcDetails, amendments));
   const clauses = allLCClauses(lc).map(c => ({ ...c, verbatimText: deobfuscateEmails(c.verbatimText) }));
   const clauseText = clauses.map(c => c.verbatimText).join('\n');
   const ids = extractLCIdentifiers(lc, clauses);
-  const refLines = buildLcReferenceLines(lc, ids, clauses);
+  // H.S. codes: the LC's for the shipped heading, exporter and importer code both (LOL/0321); an LC that names
+  // none gets the pre-shipment HSN as the importer / exporter pair (LOL/0440). With several products in the
+  // shipment, each product carries its own code in the description instead (LOL/0481).
+  const shipHsn = String(draftData.lineItems[0]?.hsCode || '').replace(/\D/g, '');
+  const lcHsText = lcHsCodeText([lc.goodsDescriptionVerbatim, ...clauses.map(c => c.verbatimText)].join('\n'), shipHsn.slice(0, 6));
+  // (the clause that lists them prints the exporter / importer pair in its own words, see lcMandateBlocks)
+  const lcHsCodes = lcHsText.match(/\d[\d.]{5,}\d/g) || [];
+  const severalProducts = draftData.lineItems.filter(l => Number(l.quantity) > 0).length > 1;
+  const style = destinationStyle(destinationCountry(lc) || draftData.countryOfFinalDestination || '');
+  if (lcHsCodes.length && !ids.hsCode.replace(/\D/g, '').startsWith(shipHsn.slice(0, 6))) ids.hsCode = lcHsCodes[0];
+  else if (!ids.hsCode && shipHsn && !severalProducts) ids.hsCode = hsnPairText(shipHsn, style.hsPair);
+  // Vietnam sets name the issuing bank after the LC number: "LETTER OF CREDIT NUMBER 2600111200217 DATE 261002 OF
+  // HOCHIMINH CITY DEVELOPMENT JOINT STOCK COMMERCIAL BANK" (LOL/0440)
+  const issuingBankName = (lc.issuingBank?.name || '').replace(/\s+/g, ' ').replace(/[.,\s]+$/, '').trim();
+  const refLines = buildLcReferenceLines(lc, ids, clauses).flatMap(l => style.lcNumberWithBank && issuingBankName
+    && /^LETTER\s+OF\s+CREDIT\s+NUMBER\s+\S+\s+DATE\s+\d{6}$/i.test(l.trim()) ? [`${l.trim()} OF`, issuingBankName] : [l]);
   const refParts = lcReferenceParts(lc, ids, clauses);
   const lcDate = toSwiftDate(lc.issueDate);
   const country = destinationCountry(lc);
@@ -1797,7 +2124,7 @@ export function generateFinalDocumentSet(
   const exporter = mergeExporter({
     ...draftData.exporter,
     name: beneficiaryName,
-    address: formatAddressLines(lc.beneficiary?.address || draftData.exporter?.address || '').join('\n') || LAHOTI_EXPORTER.address
+    address: formatAddressLines(beneficiaryAddress(lc, clauses, beneficiaryName, draftData.exporter?.address)).join('\n') || LAHOTI_EXPORTER.address
   });
 
   const pol = docPort(lc.portOfLoading, draftData.portOfLoading, 'INDIA');
@@ -1850,9 +2177,16 @@ export function generateFinalDocumentSet(
     ...(lc.goodsItems || []).map((g: any) => g?.description || '')
   ].join(' ');
   const baseMarks = correctMarksSpelling(item.marksAndNos || '', marksReference);
-  const marks = buildMarks(baseMarks, originCountry, containerSeal);
+  // "COUNTRY OF ORIGIN: INDIA" in the marks: Bangladesh sets always carry it, other destinations only when the
+  // LC asks for the origin to be marked or mentioned (the Vietnam and Germany sets, LOL/0440 and 0481, do not)
+  const originText = [lc.goodsDescriptionVerbatim || '', clauseText].join('\n').replace(/\s+/g, ' ');
+  const originAsked = /BANGLADESH/i.test(country || '')
+    || /COUNTRY\s+OF\s+ORIGIN[^.]{0,80}?\b(?:MENTION|MARK|PRINT|APPEAR|SHOW|INDICAT|STAT)/i.test(originText)
+    || /\b(?:MENTION|MARK|PRINT|SHOW|INDICAT|STAT)\w*[^.]{0,60}?COUNTRY\s+OF\s+ORIGIN/i.test(originText);
+  const marksOrigin = originAsked ? originCountry : '';
+  const marks = buildMarks(baseMarks, marksOrigin, containerSeal);
   // The B/L instruction goes to the line before the container is stuffed: no container / seal no. on it
-  const blMarks = buildMarks(baseMarks, originCountry);
+  const blMarks = buildMarks(baseMarks, marksOrigin);
 
   // Buyer's order no. = the proforma invoice in 45A; with several, the one this shipment's sale contract
   // (else its order no.) belongs to — the pre-shipment invoice's order no. is sometimes stale
@@ -1877,9 +2211,9 @@ export function generateFinalDocumentSet(
   // shipment's own proforma is known from its sale contract / order no., only that one is named
   const shipsUnder = proformas.length > 1 ? (pickBy(draftData.contractNo) || pickBy(draftData.buyersOrderNo)) : undefined;
   if (shipsUnder) {
-    const one = String.raw`(${PROFORMA})\s*((?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`;
+    const one = String.raw`(${PROFORMA})\s*,?\s*((?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`;
     goods45A = goods45A.replace(new RegExp(String.raw`${one}(?:\s*(?:,|AND)\s*${one})+`, 'gi'), list => {
-      const own = list.match(new RegExp(String.raw`${shipsUnder.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\s*(?:(?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`, 'i'));
+      const own = list.match(new RegExp(String.raw`${shipsUnder.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\s*,?\s*(?:(?:DATE|DATED|DTD?)\.?\s*[:\-]?\s*[\d.\/-]*\d)?`, 'i'));
       return own ? own[0] : list;
     });
   }
@@ -1893,12 +2227,30 @@ export function generateFinalDocumentSet(
 
   // ---- goods: which of the LC's 45A products this shipment carries ----
   const shippedItems = shippedLcItems(lcGoods, draftData);
+  // Several products shipped and no H.S. code in the LC: each product gets its own, the invoice HSN for the product it
+  // was written for and the same national digits under the heading of the other counts (LOL/0481)
+  const lcProducts = shippedItems.length ? lcGoodsItems(lcGoods) : [];
+  const perItemHs = (lcIndex: number) => {
+    if (!severalProducts || lcHsCodes.length || !shipHsn) return '';
+    const own = draftData.lineItems.find(l => {
+      const c = `${l.description}\n${l.marksAndNos}`.match(COUNT_RE);
+      const ic = (lcProducts[lcIndex]?.description || '').match(COUNT_RE);
+      return c && ic && c[1] === ic[1] && c[2] === ic[2];
+    });
+    const ownHsn = String(own?.hsCode || '').replace(/\D/g, '');
+    const derived = cottonYarnHsn(`${lcProducts[lcIndex]?.description || ''} ${own?.description || ''}`, shipHsn);
+    // the invoice's HSN belongs to the first product it lists; the others are worked out from their count
+    const firstCount = `${draftData.lineItems[0]?.description}\n${draftData.lineItems[0]?.marksAndNos}`.match(COUNT_RE);
+    const isFirst = !!own && own === draftData.lineItems.find(l => `${l.description}\n${l.marksAndNos}`.match(COUNT_RE)?.[0] === firstCount?.[0]);
+    return hsnPairText(isFirst ? shipHsn : (derived || ownHsn), style.hsPair);
+  };
   const multi = shippedItems.length
-    ? buildMultiItemGoodsDescription(lcGoods, shippedItems.map(s => ({ lcIndex: s.lcIndex, quantity: s.quantity, uom: s.uom })))
+    ? buildMultiItemGoodsDescription(lcGoods, shippedItems.map(s => ({ lcIndex: s.lcIndex, quantity: s.quantity, uom: s.uom, hsLine: perItemHs(s.lcIndex) })))
     : null;
-  const goodsBlock = multi
+  const goodsBlock = withoutAnyPort(withContractDates(multi
     ? [...multi.perItem, ...multi.common].join('\n')
-    : buildShipmentGoodsDescription(goods45A || item.description || '', qty, item.uom || lc.goodsQuantityUom || '');
+    : buildShipmentGoodsDescription(goods45A || item.description || '', qty, item.uom || lc.goodsQuantityUom || '',
+      contractProductLine(goods45A, draftData.contractGoods || '', `${item.description || ''}\n${item.marksAndNos || ''}`)), clauses));
 
   // 42C; without 42C the usance stated in 46A / 78 — never assumed to be at sight
   const lcTerms = buildLcTerms({ ...lc, tenor: deriveTenor(lc, clauses) });
@@ -1914,11 +2266,12 @@ export function generateFinalDocumentSet(
   // When the LC orders the applicant's name and address printed together with its BIN ("APPLICANT'S FULL NAME AND
   // ADDRESS, TIN NO. ... BIN/VAT REG NO. ... MUST APPEAR IN ALL SHIPPING DOCUMENTS", LOL/0457), the BIN is printed
   // there, in the description; the buyer / notify box then carries the name and address only. A BIN that is part
-  // of field 50 itself stays in the box (LOL/0204).
+  // of field 50 itself stays in the box, as it does for "APPLICANTS NAME, ADDRESS, TIN ..., BIN ..." without the
+  // FULL (LOL/0204, 0321, 0454 keep it in the box).
   const binDigits = (ids.applicantBin || '').replace(/\D/g, '');
   const binWithApplicantMandate = !!binDigits && !lc.applicant?.bin && clauses.some(c => {
     const t = c.verbatimText.replace(/\s+/g, ' ');
-    return /\bAPPLICANT'?S?\s+(?:FULL\s+)?NAME\s*(?:,|AND|&)?\s*ADDRESS/i.test(t) && t.replace(/\D/g, '').includes(binDigits) && !!mandatedText(t);
+    return /\bAPPLICANT'?S?\s+FULL\s+NAME\s*(?:,|AND|&)?\s*ADDRESS/i.test(t) && t.replace(/\D/g, '').includes(binDigits) && !!mandatedText(t);
   });
   const applicantBlock = applicantBlockLines(lc, binWithApplicantMandate ? '' : ids.applicantBin, country, ids.applicantBinLabel).join('\n');
   // The LC's own split, checked against the LC reader's list: when the reader found more parties in the notify
@@ -1989,6 +2342,7 @@ export function generateFinalDocumentSet(
   if (certifyOnInvoice && !certifyAsDocument) {
     invCertifications.push(`WE HEREBY CERTIFYING THAT ${certifyOnInvoice[1].replace(/\s*,\s*/g, ', ').toUpperCase()}`);
   }
+  invCertifications.push(...clauses.map(c => certifiedPackingText(c.verbatimText, 'INVOICE')).filter(Boolean));
   const proformaDate = proformaNo
     ? goods45A.replace(/\s+/g, ' ').match(new RegExp(String.raw`${proformaNo.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\s*,?\s*(?:DATED|DTD\.?|DATE|DT\.?)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})`, 'i'))?.[1] || ''
     : '';
@@ -2247,6 +2601,31 @@ export function generateFinalDocumentSet(
     }
     return '';
   })();
+  // The issuing bank's e-mail, wherever the LC gives it ("... MUST INFORM THE L/C ISSUING BANK BY EMAIL: x", LOL/0321)
+  const issuingBankEmailAny = clauses.map(cl => cl.verbatimText.replace(/\s+/g, ' ')
+    .match(/\b(?:L\/?C\s+)?(?:ISSUING|OPENING)\s+BANK\b[^.@]{0,40}?\bE-?\s*MAIL(?:\s+ID)?\s*[:\-]?\s*\(?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i)?.[1]).find(Boolean)?.toLowerCase() || '';
+
+  /**
+   * "DIRECT TO CENTRAL INSURANCE PLC, HEAD OFFICE: ..., DHAKA-1000, BANGLADESH APPLICANT AND OPENING BANK MENTIONING
+   * COVER NOTE NO. ... BY INTERNATIONAL COURIER OR EMAIL: ..." (LOL/0321): the insurer's address ends where the
+   * clause goes on to name more addressees or what to mention; each addressee named there is a recipient of its own.
+   */
+  const ADDRESSEE_ROLES = /\s+((?:(?:THE\s+)?(?:L\/?C\s+)?(?:APPLICANT|OPENING\s+BANK|ISSUING\s+BANK)\s*(?:,|AND|&)?\s*)+)(?=(?:MENTIONING|QUOTING|GIVING|INDICATING|WITH|BY)\b)/i;
+  const splitAddressees = (list: Array<{ party: string; email: string }>) => list.flatMap(r => {
+    const m = r.party.match(ADDRESSEE_ROLES);
+    let party = m ? r.party.slice(0, m.index) : r.party;
+    party = party
+      .replace(/\s+(?:MENTIONING|QUOTING|GIVING|INDICATING)\b.*$/i, '')
+      .replace(/[\s,;:]*\bBY\s+(?:INTERNATIONAL\s+|REGISTERED\s+|ANY\s+)?(?:COURIER|E-?\s*MAIL|FAX|SWIFT|DHL|AIR\s*MAIL)\b.*$/i, '')
+      .replace(/[\s,;:]+$/, '');
+    const roles = m ? m[1].split(/\s*(?:,|\bAND\b|&)\s*/).map(x => x.trim()).filter(Boolean) : [];
+    return [
+      { ...r, party },
+      ...roles.map(role => /APPLICANT/i.test(role)
+        ? { party: 'APPLICANT', email: applicantEmailAny }
+        : { party: 'ISSUING BANK', email: issuingBankEmailAny })
+    ];
+  });
 
   const beneficiaryCertificates: BeneficiaryCertFinal[] = [];
   clauses.forEach(c => {
@@ -2259,6 +2638,25 @@ export function generateFinalDocumentSet(
       // "BENEFICIARY'S CERTIFICATE CONFIRMING THAT ONE SET ... HAS BEEN SENT ..." words the certificate itself: quote it.
       const worded = t.match(/CERTIFICATE\s+(?:CONFIRMING|CERTIFYING|STATING|TO\s+THE\s+EFFECT)\s+THAT\s+(.*?HAS\s+BEEN\s+SENT.*)$/i);
       const send = worded ? null : t.match(/\b(?:MUST|SHOULD|SHALL|TO)\s+(?:BE\s+)?SEND\s+(.*?)\s+(WITHIN\s+.*?)(?=\s+AND\s+(?:A\s+|THE\s+)?(?:BENEFICIARY'?S?\s+)?CERTIFICATE\b|\.\s|\.?$)/i);
+      // "ONE SET OF NON-NEGOTIABLE DOCUMENTS MUST BE DISPATCHED TO APPLICANT WITHIN 07(SEVEN) WORKING DAYS AFTER SHIPMENT BY
+      // INTERNATIONAL COURIER OR E-MAIL: x BENEFICIARY'S CERTIFICATE TO THIS EFFECT ..." (LOL/0321): the documents first
+      const sent = worded || send ? null : t.match(/^(?:\W*\d*\W*)?(?:THE\s+)?(?:BENEFICIARY\s+(?:MUST|SHOULD|SHALL)\s+SEND\s+)?((?:ONE|1|01)\s*(?:\(ONE\)\s*)?(?:COMPLETE\s+|FULL\s+)?SET\s+OF\s+NON-?\s*NEGOTIABLE\s+(?:SHIPPING\s+)?DOCUMENTS?)\s+(?:MUST|SHOULD|SHALL|TO)\s+BE\s+(SENT|SEND|DISPATCHED|DESPATCHED|FORWARDED|COURIERED|E-?MAILED)\s+(.*?)(?=\s+(?:AND\s+)?(?:A\s+|THE\s+)?BENEFICIARY'?S?\s+CERTIFICATE\b|\.\s|\.?$)/i);
+      if (sent) {
+        const verb = /^SEND$/i.test(sent[2]) ? 'SENT' : sent[2].toUpperCase().replace(/^DESPATCHED$/, 'DISPATCHED');
+        const rest = sent[3].replace(/\bBY\s+(?:\w+\s+)?COURIER\s+(?:SERVICE\s+)?OR\s+(?=E-?\s*MAIL)/i, 'BY ').replace(/[\s,]+$/, '');
+        beneficiaryCertificates.push(baseCert({
+          id: `bc-${key}`, docTitle: 'BENEFICIARY CERTIFICATE', title: `BENEFICIARY CERTIFICATE - NON-NEGOTIABLE DOCUMENTS (${c.id})`,
+          clauseRef: c.id, certType: 'non_negotiable_docs',
+          text: `WE HEREBY CONFIRMING THAT ${sent[1].toUpperCase()} HAS BEEN ${verb} ${rest.toUpperCase()}.`
+            .replace(/[A-Z0-9_%+-][A-Z0-9._%+-]*@[A-Z0-9.-]+\.[A-Z]{2,}/gi, e => e.toLowerCase()),
+          postTextInstruction: 'EMAIL COPY ENCLOSED'
+        }, c));
+        const within = rest.match(/\bWITHIN\s+.*?(?=\s+BY\b|$)/i)?.[0].toLowerCase().replace(/\b(\d{1,2})\s*\(\s*([a-z]+)\s*\)\s*/, '$1 ') || '';
+        beneficiaryCertificates.push(emailCopy(`bc-${key}-email`, c, [recipientFor({ party: 'APPLICANT', email })],
+          `NON-NEGOTIABLE DOCUMENTS FOR OUR INV. NO. ${draftData.invoiceNo}`,
+          `Please find attached herewith non-negotiable documents for our invoice no. ${draftData.invoiceNo}${within ? ` ${within}` : ''}.`));
+        return;
+      }
       if (send) {
         // e-mailed by the docs team: "BY COURIER OR E-MAIL (x)" is certified as "BY E-MAIL (x)"
         const what = send[1].replace(/\bBY\s+(?:\w+\s+)?COURIER\s+(?:SERVICE\s+)?OR\s+(?=E-?\s*MAIL)/i, 'BY ').replace(/[\s,]+$/, '');
@@ -2305,7 +2703,7 @@ export function generateFinalDocumentSet(
 
     // Shipment advice to insurance company / applicant / bank by e-mail
     if (/INSURANCE/i.test(t) && /ADVISED|ADVISE|ADVICE|DECLARATION\s+OF\s+SHIPMENT/i.test(t) && findEmails(t).length) {
-      const parsed = /DECLARATION\s+OF\s+SHIPMENT/i.test(t) ? parseDeclarationRecipients(t) : parseEmailRecipients(t);
+      const parsed = splitAddressees(/DECLARATION\s+OF\s+SHIPMENT/i.test(t) ? parseDeclarationRecipients(t) : parseEmailRecipients(t));
       // "TO APPLICANT AND INSURANCE COMPANY: <address> EMAIL: x" names two addressees; the applicant's
       // e-mail then comes from the clause that gives it ("APPLICANT'S EMAIL ID: ...")
       const applicantEmail = clauses.map(cl => cl.verbatimText.match(/APPLICANT'?S?\s+(?:E-?\s*MAIL(?:\s+ID)?|AT)\s*[:\-]?\s*\(?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i)?.[1]).find(Boolean)?.toLowerCase() || '';
@@ -2405,7 +2803,8 @@ export function generateFinalDocumentSet(
       return;
     }
     // "THESE GOODS IMPORTED UNDER BONDED WAREHOUSE FACILITY." (LOL/0457)
-    if (c.field === '47A' && isGoodsStatement(t)) {
+    // (a bare "IMPORT UNDER BONDED WARE HOUSE LICENCE SYSTEM." is printed on the documents only, LOL/0204)
+    if (c.field === '47A' && isGoodsStatement(t) && !/^\+?\s*(?:\(?\d{1,2}\)\s*)?IMPORT(?:ED)?\s+UNDER\b/i.test(t.trim())) {
       beneficiaryCertificates.push(baseCert({
         id: `bc-${key}`, docTitle: 'BENEFICIARY CERTIFICATE', title: `BENEFICIARY CERTIFICATE (${c.id})`,
         clauseRef: c.id, certType: 'custom',
@@ -2429,7 +2828,8 @@ export function generateFinalDocumentSet(
     // a shipment advice to the issuing bank listing exactly what the clause names, with its e-mail copy
     const bankEmail = findEmails(t)[0];
     if (bankEmail && /\b(?:INFORM|ADVISE|SEND)\b.{0,40}\bISSUING\s+BANK\b/i.test(t) && /PARTICULARS\s+OF\s+SHIPMENT|DETAILS\s+OF\s+SHIPMENT|SHIPMENT\s+DETAILS/i.test(t)) {
-      const listed = (t.match(/\bMENTIONING\s+(?:OUR\s+|THE\s+)?(.*?)(?:\.(?!\d)|$)/i)?.[1] || '').split(/\s*,\s*/).map(s => s.trim()).filter(Boolean);
+      // "..., PORT OF DISCHARGE AND VESSEL NAME" (LOL/0321) are two particulars
+      const listed = (t.match(/\bMENTIONING\s+(?:OUR\s+|THE\s+)?(.*?)(?:\.(?!\d)|$)/i)?.[1] || '').split(/\s*,\s*|\s+AND\s+/).map(s => s.trim()).filter(Boolean);
       const qtyText = `${qty.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pluralUom(qtyUom)}`;
       let commodity = false;
       const items = listed.flatMap(label => {
@@ -2553,11 +2953,11 @@ export function generateFinalDocumentSet(
     return `WE HEREBY CERTIFYING THAT THE COUNTRY OF ORIGIN OF THE GOODS AS MENTIONED IN ${proforma ? `PROFORMA INVOICE NUMBER ${proforma[1].toUpperCase()}` : where.toUpperCase()}`;
   })();
   const cooGoods = [
-    `${pkgDisplay}, ${goodsBlock.split('\n').join(' ').replace(/[.,\s]+$/, '')}${ids.hsCode && !mandates.length ? `, HS Code: ${ids.hsCode}` : ''}`,
+    `${pkgDisplay}, ${goodsBlock.split('\n').join(' ').replace(/[.,\s]+$/, '')}${ids.hsCode && !mandates.length && !/H\.?\s*S\.?\s*CODE/i.test(`${ids.hsCode}\n${goodsBlock}\n${refLines.join('\n')}`) ? `, HS Code: ${ids.hsCode}` : ''}`,
     [refAndMandate.join(' '), ...packingStandardLines].join(' '),
     cooAsksLcNo ? lcLine : '',
     cooStatement
-      ? (/STATING/i.test(cooStatement[1]) ? `WE CONFIRM THAT ${cooStatement[2].toUpperCase()}.` : `WE ${cooStatement[1].toUpperCase()} THAT ${cooStatement[2].toUpperCase()}.`)
+      ? (/STATING/i.test(cooStatement[1]) ? `WE CONFIRM THAT ${cooStatement[2].toUpperCase()}.` : `WE HEREBY ${cooStatement[1].toUpperCase()} THAT ${cooStatement[2].toUpperCase()}.`)
       : originAsMentionedLine || (originCert ? `WE CERTIFYING ${originCert[1].toUpperCase()} ${lcLine}` : '')
   ].filter(Boolean).join('\n');
 
@@ -2571,13 +2971,18 @@ export function generateFinalDocumentSet(
     ? ['', `GROSS WEIGHT OF THE ${eachWeights[1].toUpperCase()} OF EACH ${unitName}: ${perPkg(grossWt)} KGS`, '',
       `NET WEIGHT OF THE ${eachWeights[1].toUpperCase()} OF EACH ${unitName}: ${perPkg(netWt)} KGS`]
     : [];
+  // "EVIDENCING PACKING IN PALLETS AND CARTONS" (LOL/0481) is certified as a fact of this shipment:
+  // "WE HEREBY CERTIFY THAT THE GOODS HAVE BEEN PACKED IN PALLETS AND CARTONS FOR THIS SHIPMENT."
+  const evidencedPacking = evidencing?.[2].replace(/[.\s]+$/, '').match(/^PACK(?:ING|ED)\s+(IN\s+.*)$/i);
   const packingStatements = [
-    evidencing ? `WE HEREBY ${evidencing[1].toUpperCase()} THAT ${evidencing[2].replace(/[.\s]+$/, '').toUpperCase()}.` : '',
+    evidencedPacking ? `WE HEREBY CERTIFY THAT THE GOODS HAVE BEEN PACKED ${evidencedPacking[1].toUpperCase()} FOR THIS SHIPMENT.`
+      : evidencing ? `WE HEREBY ${evidencing[1].toUpperCase()} THAT ${evidencing[2].replace(/[.\s]+$/, '').toUpperCase()}.` : '',
     // "QUANTITY, GROSS WEIGHT OF THE GOODS MUST BE MENTIONED IN PACKING LIST AND TRANSPORT DOCUMENTS."
     clauses.some(c => /GROSS\s+WEIGHT[^.]*MUST\s+BE\s+MENTIONED\s+IN\s+PACKING\s+LIST/i.test(c.verbatimText)) && grossWt != null
       ? `TOTAL GROSS WEIGHT OF GOODS: ${formatKgs(grossWt)}` : '',
     // "PACKING: MUST BE EXPORT STANDARD SEA WORTHY."
-    ...clauses.map(c => c.verbatimText.replace(/\s+/g, ' ').trim().replace(/^\(?\d{1,2}\)\s*/, '')).filter(t => /^PACKING\s*:/i.test(t)).map(t => t.replace(/[.\s]+$/, '')),
+    ...clauses.map(c => c.verbatimText.replace(/\s+/g, ' ').trim().replace(/^\(?\d{1,2}\)\s*/, '')).filter(t => /^PACKING\s*:/i.test(t))
+      .map(t => certifiedPackingText(t, 'PACKING LIST') || (/CERTIFIED\s+BY\s+(?:THE\s+)?BENEFICIARY/i.test(t) ? '' : t.replace(/[.\s]+$/, ''))),
     ...(packingStandardLines.length ? ['', ...packingStandardLines] : []),
     ...perPackageWeightLines
   ].filter(Boolean).flatMap(l => wrapLine(l));
@@ -2679,16 +3084,28 @@ export function generateFinalDocumentSet(
       goodsDescriptionVerbatim: [goodsWithRefs, ...packingStatements].join('\n'),
       remarks: '',
       bakedPalletQuote: '',
-      // One lot per shipment: count from the shipping mark, weights per package (lot no. is typed in stage 5)
-      packingRows: [{
-        lotNo: '',
-        count: countLines.join(' '),
-        noOfUnits: pkgDisplay,
-        containerSealNo: containerSeal,
-        netWtKg: perUnit(netWt),
-        grossWtKg: perUnit(grossWt)
-      }],
-      docHeading: /DETAIL(?:ED)?\s+PACKING\s+LIST/i.test(clauseText) ? 'DETAILS PACKING LIST' : 'PACKING LIST',
+      // One lot per shipment: count from the shipping mark, weights per package (lot no. is typed in stage 5).
+      // Several counts packed in pallets and cartons together (LOL/0481: "100 CRTNS+PLTS"): a row per count, and the
+      // per-unit weights, which one total cannot give, are left for the clerk
+      packingRows: severalProducts && countLines.length > 1
+        ? countLines.map((count, k) => ({
+          lotNo: '',
+          count,
+          noOfUnits: '',
+          containerSealNo: k === 0 ? containerSeal : '',
+          netWtKg: null,
+          grossWtKg: null
+        }))
+        : [{
+          lotNo: '',
+          count: countLines.join(' '),
+          noOfUnits: pkgDisplay,
+          containerSealNo: containerSeal,
+          netWtKg: /[+&]/.test(pkgDisplay) ? null : perUnit(netWt),
+          grossWtKg: /[+&]/.test(pkgDisplay) ? null : perUnit(grossWt)
+        }],
+      // the LC's own word: "DETAILED PACKING LIST" (LOL/0321, 0481) / "DETAIL PACKING LIST" (LOL/0087, 0394 actual)
+      docHeading: (clauseText.match(/\b(DETAIL(?:ED|S)?)\s+PACKING\s+LIST/i)?.[1].toUpperCase() || '') ? `${clauseText.match(/\b(DETAIL(?:ED|S)?)\s+PACKING\s+LIST/i)![1].toUpperCase()} PACKING LIST` : 'PACKING LIST',
       copyLabel: '',
       showPackingDetails,
       totalNetWtKg: netWt,
@@ -2718,7 +3135,7 @@ export function generateFinalDocumentSet(
       packagesCountAndKind: pkgDisplay,
       goodsDescription: mandates.length
         ? [goodsBlock, ...refAndMandate, ...packingStatements.filter(l => /TOTAL\s+GROSS\s+WEIGHT/i.test(l))].join('\n')
-        : [goodsBlock, refParts.lcLine].join('\n'),
+        : [goodsBlock, refParts.lcLine && style.lcNumberWithBank && issuingBankName ? `${refParts.lcLine} OF\n${issuingBankName}` : refParts.lcLine].join('\n'),
       referencesInDescription: mandates.length > 0,
       totalGrossWtKg: grossWt,
       totalNetWtKg: netWt,
@@ -2793,11 +3210,16 @@ export function generateFinalDocumentSet(
       accountOf: pkgDisplay,
       packagesShippedBy: transport.isRoad ? 'BY ROAD' : (shipment?.vehicleOrVessel || 'BY SEA'),
       blAirBillRef: tdNo ? `${tdNo} DT.${formatTradeDate(tdDate, '/', true)}` : '',
-      headerText: [
-        `DRAWN UNDER ${draftDrawnOn(clauses) && !/^(?:US|(?:THE\s+)?ISSUING\s+BANK)$/i.test(draftDrawnOn(clauses)) ? `${draftDrawnOn(clauses)} ` : ''}${draftLcRefText(clauses, lc.lcNumber, lcDate)}`,
-        refAndMandateAlone.join(' '),
-        mandates.length ? '' : 'COUNTRY OF ORIGIN: INDIA'
-      ].filter(Boolean).join('\n'),
+      // An LC that orders nothing onto all documents, outside Bangladesh, has the draft line alone (LOL/0440, 0481);
+      // the Vietnam set names the issuing bank after it ("... DATE 261002 OF HOCHIMINH CITY DEVELOPMENT JOINT STOCK
+      // COMMERCIAL BANK")
+      headerText: (() => {
+        const drawnUnder = `DRAWN UNDER ${draftDrawnOn(clauses) && !/^(?:US|(?:THE\s+)?ISSUING\s+BANK)$/i.test(draftDrawnOn(clauses)) ? `${draftDrawnOn(clauses)} ` : ''}${draftLcRefText(clauses, lc.lcNumber, lcDate)}`;
+        if (!mandates.length && !/BANGLADESH/i.test(country || '')) {
+          return style.lcNumberWithBank && issuingBankName ? `${drawnUnder} OF ${issuingBankName}` : drawnUnder;
+        }
+        return [drawnUnder, refAndMandateAlone.join(' '), mandates.length ? '' : 'COUNTRY OF ORIGIN: INDIA'].filter(Boolean).join('\n');
+      })(),
       payToOrderOf,
       presentingBankProfile: bank,
       appliedClauseTraces: traces('bill_of_exchange', 'billOfExchange')

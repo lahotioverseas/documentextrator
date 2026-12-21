@@ -1,0 +1,580 @@
+{
+  "lcNumber": "106626060234",
+  "issueDate": "260629",
+  "advisingBankRef": "003ELUC261800001",
+  "stepReference": null,
+  "advisingBank": {
+    "name": "MASHREQ BANK",
+    "branch": "MUMBAI",
+    "swift": "MSHQINBBXXX",
+    "address": "MUMBAI IN"
+  },
+  "issuingBank": {
+    "name": "AL-ARAFAH ISLAMI BANK PLC.",
+    "swift": "ALARBDDH066",
+    "city": "DHAKA",
+    "country": "BANGLADESH"
+  },
+  "formOfCredit": "IRREVOCABLE",
+  "applicableRules": "UCP LATEST VERSION",
+  "expiryDate": "260830",
+  "expiryPlace": "INDIA",
+  "applicant": {
+    "name": "RIZVI FASHIONS LTD.",
+    "address": "ANWAR JANG ROAD 1 NO KALMA BAZAR, SAVAR, DHAKA- 1341 BANGLADESH",
+    "country": "BANGLADESH",
+    "bin": null,
+    "tin": null,
+    "vat": null
+  },
+  "beneficiary": {
+    "name": "LAHOTI OVERSEAS LIMITED",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL MUMBAI, MAHARASHTRA-400034, INDIA"
+  },
+  "irnNumber": null,
+  "currency": "USD",
+  "amount": 207552,
+  "tolerancePercentage": {
+    "positive": null,
+    "negative": null
+  },
+  "availableWith": "ANY BANK OF INDIA",
+  "availableBy": "BY NEGOTIATION",
+  "tenor": "At 90 DAYS FROM THE DATE OF BILL OF LADING",
+  "partialShipment": "ALLOWED",
+  "transhipment": "ALLOWED",
+  "portOfLoading": "ANY PORT OF INDIA",
+  "portOfDischarge": "CHATTOGRAM PORT, BANGLADESH",
+  "placeOfReceipt": null,
+  "placeOfFinalDestination": null,
+  "latestShipmentDate": "260815",
+  "goodsDescriptionVerbatim": "YARN FOR 100 PCT.EXPORT ORIENTED READYMADE GARMENTS INDUSTRY.\n\nCFR CHATTOGRAM PORT, BANGLADESH(INCOTERMS 2020) AS PER PROFORMA INVOICE\nNO.S/0079/26-27 DTD.16.06.2026 AND S/0078/26-27 DTD.16.06.2026OF THE BENEFICIARY.\n\nTHE QUANTITY, QUALITY, CLASSIFICATION, DESCRIPTION, MODEL NO. SPECIFICATION,WEIGHT OF THE GOODS ARE FULLY AS PER MENTIONED PROFORMA INVOICE.",
+  "contractReference": "S/0079/26-27",
+  "drawee": "ALARBDDH066\nAL-ARAFAH ISLAMI BANK PLC.\nMOTIJHEEL BRANCH\nDHAKA BD",
+  "goodsQuantity": null,
+  "goodsQuantityUom": null,
+  "unitPrice": null,
+  "freightTotal": null,
+  "goodsItems": [],
+  "applicantBank": "ALARBDDH066\nAL-ARAFAH ISLAMI BANK PLC.\nMOTIJHEEL BRANCH\nDHAKA BD",
+  "notifyParties": [
+    "APPLICANT",
+    "AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH"
+  ],
+  "periodForPresentationDays": 16,
+  "presentationPeriodDays": 16,
+  "confirmationInstructions": "WITHOUT",
+  "chargesNarrative": "ALL FOREIGN BANK CHARGES INCLUDING REIMBURSEMENT BANK'S CHARGES OUTSIDE BANGLADESH ARE ON BENEFICIARY'S ACCOUNT.",
+  "instructionsToBank": "(1) UPON RECEIPT OF DOCUMENTS STRICTLY COMPLYING CREDIT TERMS AND CONDITIONS.WE SHALL ARRANGE REMITTANCE OF FUND TO YOUR DESIGNATED BANK AS PER YOUR INSTRUCTION ON OR BEFORE MATURITY. ON THE DATE OF NEGOTIATION, NEGOTIATING BANK MUST INFORM TO ISSUING BANK (ALARBDDH066) REGARDING STATUS OF NEGOTIATION. (2) DISCREPANT DOCUMENTS MUST NOT BE NEGOTIATED EVEN UNDER RESERVE OR GUARANTEE WITHOUT PRIOR APPROVAL OF ISSUING BANK. (3) DOCUMENTS TO BE FORWARDED TO AL-ARAFAH ISLAMI BANK PLC.,MOTIJHEEL BRANCH,161 RAHMAN MANSION MOTIJHEEL C/A,DHAKA-1000,BANGLADESH BY DHL OR ANY REPUTED COURIER SERVICE.",
+  "raw46AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "(1)",
+      "verbatimText": "BENEFICIARY'S DRAFT IN DUPLICATE DRAWN ON AL-ARAFAH ISLAMI BANK PLC. , MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH AT UNDER THIS CREDIT FOR FULL INVOICE VALUE."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "(2)",
+      "verbatimText": "MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS REMARKING FOB VALUE AND FREIGHT SEPARATELY CERTIFYING MERCHANDISE IS OF INDIA ORIGIN MENTIONING IRC NO.BA-216085 AND H.S.CODE NO. (BANGLADESH) 5205.24.00, (INDIA) 5205.24.10."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "(3)",
+      "verbatimText": "FULL SET ORIGINAL CLEAN 'SHIPPED ON BOARD' BILL OF LADING PLUS 03 (THREE) NON NEGOTIABLE COPIES MARKED\"FREIGHT PREPAID\" DRAWN ON OR ENDORSED TO THE ORDER OF AL-ARAFAH ISLAMI BANK PLC., (BIN NO.000096915-0208) NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "(4)",
+      "verbatimText": "INSURANCE COVERED BY APPLICANT. ALL SHIPMENTS UNDER THIS CREDIT MUST BE ADVISED BY THE BENEFICIARY WITHIN 5(FIVE) WORKING DAYS AFTER SHIPMENT DIRECT TO ASIA PACIFIC GENERAL INSURANCE COMPANY LTD. HEAD OFFICE: HOMESTEAD GULSHAN LINK TOWER (6TH FLOOR) TA-99 , GULSHAN , BADDA LINK ROAD, DHAKA-1212 BANGLADESH, BY MAIL-APGIC AT BDCOM.COM, APGICLHO.UW AT GMAIL.COM AND TO THE APPLICANT BY EMAIL-RUNA AT RIZVIFASHIONS.COM. MENTIONING COVER NOTE NO.APGIC/MB/MC/0466/06/2026 DTD 29.06.2026 GIVING FULL DETAILS OF SHIPMENT.A BENEFICIARY CERTIFICATE REGARDING COMPLIANCE OF THE ABOVE REQUEST MUST ACCOMPANY SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "(5)",
+      "verbatimText": "CERTIFICATE OF ORIGIN IN DUPLICATE FROM CHAMBER OF COMMERCE/GOVERNMENT APPROVED AGENCY REQUIRED."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "(6)",
+      "verbatimText": "DETAILED PACKING LIST IN 6 (SIX) FOLDS DULY SIGNED BY THE BENEFICIARY."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "(7)",
+      "verbatimText": "ONE SET OF NON-NEGOTIABLE DOCUMENTS MUST BE DISPATCHED TO APPLICANT WITHIN 07(SEVEN)WORKING DAYS AFTER SHIPMENTBY EMAIL-RUNARIZVIFASHIONS.COM. BENEFICIARY'S CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "(8)",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED CLEARLY ON THE FACE OF GOODS/PACKAGES OF GOODS/POTS/BOX/CONTAINER ETC. BENEFICIARY'S CERTIFICATE TO THIS EFFECT MUST ACCOMPANY WITH THE SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "(9)",
+      "verbatimText": "SHIPMENT/TRANSHIPMENT OF GOODS DESTINED FOR BANGLADESH BY ISRAELI FLAG VESSEL/CARRIER IS PROHIBITED. A CERTIFICATE IN THIS REGARD ISSUED BY THE CARRIER/AGENT OF THE CARRIER MUST ACCOMPANY WITH THE DOCUMENTS."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "(10)",
+      "verbatimText": "WITHIN 5(FIVE) WORKING DAYS AFTER SHIPMENT THE BENEFICIARY MUST INFORM THE L/C ISSUING BANK THROUGH EMAIL: OPMGR.MOTIJHEEL(AT)AL-ARAFAHBANK.COM OR BY INTERNATIONAL COURIER PARTICULARS OF SHIPMENT MENTIONING OUR L/C NUMBER,COMMODITY, QUANTITY OF SHIPMENT, AMOUNT, SHIPMENT DATE, PORT OF LOADING, PORT OF DISCHARGE BANGLADESH.COPY OF SUCH ADVICE ALONG WITH COURIER RECEIPT MUST ACCOMPANY THE ORIGINAL SHIPPING DOCUMENTS."
+    }
+  ],
+  "raw47AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "(1)",
+      "verbatimText": "DOCS EVIDENCING SHIPMENT PRIOR TO L/C DATE NOT ACCEPTABLE."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "(2)",
+      "verbatimText": "CLAUSED, SHORT FORM, BLANK BACK AND CHARTER PARTY BILL OF LADING NOT ACCEPTABLE."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "(3)",
+      "verbatimText": "L/C NUMBER, DATE, ISSUING BANK'S NAME,ADDRESS,APPLICANTS NAME, ADDRESS,TIN 249030670259, BIN/VAT REG NO.000478608-0112 AND EXPORT L/C/SALES CONTRACT NO: PEPCO/RFL/SS27/08 DTD: 15.06.2026 MUST BE MENTIONED IN ALL SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "(4)",
+      "verbatimText": "ALL DOCUMENTS MUST BE IN ENGLISH."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "(5)",
+      "verbatimText": "PACKING: GOODS MUST BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING TO AVOID DAMAGE/PILFERAGE DURING THE TRANSIT WHICH MUST BE CERTIFIED BY THE BENEFICIARY IN THE INVOICE AND THE PACKING LIST."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "(6)",
+      "verbatimText": "EACH SET OF DISCREPANT DOCUMENT IF ACCEPTED AN AMOUNT OF DOCUMENT VALUE UP TO USD 10000,00 FOR USD 30 AND DOCUMENT VALUE USD10001.00 TO USD 50000,00 FOR USD 50 AND DOCUMENT VALUE USD 50001.00 AND ABOVE FOR USD 100 PLUS SWIFT CHARGE WILL BE DEDUCTED FROM THE BILL VALUE AS DISCREPANCY CHARGES."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "(7)",
+      "verbatimText": "QUANTITY, GROSS AND NET WEIGHT OF THE GOODS MUST BE MENTIONED IN INVOICE,PACKING LIST AND BILL OF LADING ."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "(8)",
+      "verbatimText": "THE NAME OF SHIPPING AGENT/LOCAL AGENT WITH DETAILED ADDRESS MUST BE MENTIONED IN BILL OF LADING AT PORT OF DISCHARGE."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "(9)",
+      "verbatimText": "IMPORT UNDER BONDED WARE HOUSE LICENCE SYSTEM."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "(10)",
+      "verbatimText": "MATURITY DATE WILL BE COUNTED FROM THE DATE OF BILL OF LADING ."
+    },
+    {
+      "clauseNumber": 11,
+      "clauseMarker": "(11)",
+      "verbatimText": "14 DAYS FREE CONTAINER DETENTION ALLOWED AT DESTINATION PORT WHICH MUST BE MENTIONED IN BL."
+    }
+  ],
+  "field46AClauses": [
+    {
+      "id": "46A.1",
+      "field": "46A",
+      "clauseNumber": 1,
+      "clauseMarker": "(1)",
+      "verbatimText": "BENEFICIARY'S DRAFT IN DUPLICATE DRAWN ON AL-ARAFAH ISLAMI BANK PLC. , MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH AT UNDER THIS CREDIT FOR FULL INVOICE VALUE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.2",
+      "field": "46A",
+      "clauseNumber": 2,
+      "clauseMarker": "(2)",
+      "verbatimText": "MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS REMARKING FOB VALUE AND FREIGHT SEPARATELY CERTIFYING MERCHANDISE IS OF INDIA ORIGIN MENTIONING IRC NO.BA-216085 AND H.S.CODE NO. (BANGLADESH) 5205.24.00, (INDIA) 5205.24.10.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.3",
+      "field": "46A",
+      "clauseNumber": 3,
+      "clauseMarker": "(3)",
+      "verbatimText": "FULL SET ORIGINAL CLEAN 'SHIPPED ON BOARD' BILL OF LADING PLUS 03 (THREE) NON NEGOTIABLE COPIES MARKED\"FREIGHT PREPAID\" DRAWN ON OR ENDORSED TO THE ORDER OF AL-ARAFAH ISLAMI BANK PLC., (BIN NO.000096915-0208) NOTIFYING APPLICANT AND AL-ARAFAH ISLAMI BANK PLC., MOTIJHEEL BRANCH,161,RAHMAN MANSION MOTIJHEEL C/A DHAKA-1000,BANGLADESH.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.4",
+      "field": "46A",
+      "clauseNumber": 4,
+      "clauseMarker": "(4)",
+      "verbatimText": "INSURANCE COVERED BY APPLICANT. ALL SHIPMENTS UNDER THIS CREDIT MUST BE ADVISED BY THE BENEFICIARY WITHIN 5(FIVE) WORKING DAYS AFTER SHIPMENT DIRECT TO ASIA PACIFIC GENERAL INSURANCE COMPANY LTD. HEAD OFFICE: HOMESTEAD GULSHAN LINK TOWER (6TH FLOOR) TA-99 , GULSHAN , BADDA LINK ROAD, DHAKA-1212 BANGLADESH, BY MAIL-APGIC AT BDCOM.COM, APGICLHO.UW AT GMAIL.COM AND TO THE APPLICANT BY EMAIL-RUNA AT RIZVIFASHIONS.COM. MENTIONING COVER NOTE NO.APGIC/MB/MC/0466/06/2026 DTD 29.06.2026 GIVING FULL DETAILS OF SHIPMENT.A BENEFICIARY CERTIFICATE REGARDING COMPLIANCE OF THE ABOVE REQUEST MUST ACCOMPANY SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.5",
+      "field": "46A",
+      "clauseNumber": 5,
+      "clauseMarker": "(5)",
+      "verbatimText": "CERTIFICATE OF ORIGIN IN DUPLICATE FROM CHAMBER OF COMMERCE/GOVERNMENT APPROVED AGENCY REQUIRED.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.6",
+      "field": "46A",
+      "clauseNumber": 6,
+      "clauseMarker": "(6)",
+      "verbatimText": "DETAILED PACKING LIST IN 6 (SIX) FOLDS DULY SIGNED BY THE BENEFICIARY.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.7",
+      "field": "46A",
+      "clauseNumber": 7,
+      "clauseMarker": "(7)",
+      "verbatimText": "ONE SET OF NON-NEGOTIABLE DOCUMENTS MUST BE DISPATCHED TO APPLICANT WITHIN 07(SEVEN)WORKING DAYS AFTER SHIPMENTBY EMAIL-RUNARIZVIFASHIONS.COM. BENEFICIARY'S CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.8",
+      "field": "46A",
+      "clauseNumber": 8,
+      "clauseMarker": "(8)",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED CLEARLY ON THE FACE OF GOODS/PACKAGES OF GOODS/POTS/BOX/CONTAINER ETC. BENEFICIARY'S CERTIFICATE TO THIS EFFECT MUST ACCOMPANY WITH THE SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.9",
+      "field": "46A",
+      "clauseNumber": 9,
+      "clauseMarker": "(9)",
+      "verbatimText": "SHIPMENT/TRANSHIPMENT OF GOODS DESTINED FOR BANGLADESH BY ISRAELI FLAG VESSEL/CARRIER IS PROHIBITED. A CERTIFICATE IN THIS REGARD ISSUED BY THE CARRIER/AGENT OF THE CARRIER MUST ACCOMPANY WITH THE DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.10",
+      "field": "46A",
+      "clauseNumber": 10,
+      "clauseMarker": "(10)",
+      "verbatimText": "WITHIN 5(FIVE) WORKING DAYS AFTER SHIPMENT THE BENEFICIARY MUST INFORM THE L/C ISSUING BANK THROUGH EMAIL: OPMGR.MOTIJHEEL(AT)AL-ARAFAHBANK.COM OR BY INTERNATIONAL COURIER PARTICULARS OF SHIPMENT MENTIONING OUR L/C NUMBER,COMMODITY, QUANTITY OF SHIPMENT, AMOUNT, SHIPMENT DATE, PORT OF LOADING, PORT OF DISCHARGE BANGLADESH.COPY OF SUCH ADVICE ALONG WITH COURIER RECEIPT MUST ACCOMPANY THE ORIGINAL SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ],
+  "field47AClauses": [
+    {
+      "id": "47A.1",
+      "field": "47A",
+      "clauseNumber": 1,
+      "clauseMarker": "(1)",
+      "verbatimText": "DOCS EVIDENCING SHIPMENT PRIOR TO L/C DATE NOT ACCEPTABLE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.2",
+      "field": "47A",
+      "clauseNumber": 2,
+      "clauseMarker": "(2)",
+      "verbatimText": "CLAUSED, SHORT FORM, BLANK BACK AND CHARTER PARTY BILL OF LADING NOT ACCEPTABLE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.3",
+      "field": "47A",
+      "clauseNumber": 3,
+      "clauseMarker": "(3)",
+      "verbatimText": "L/C NUMBER, DATE, ISSUING BANK'S NAME,ADDRESS,APPLICANTS NAME, ADDRESS,TIN 249030670259, BIN/VAT REG NO.000478608-0112 AND EXPORT L/C/SALES CONTRACT NO: PEPCO/RFL/SS27/08 DTD: 15.06.2026 MUST BE MENTIONED IN ALL SHIPPING DOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.4",
+      "field": "47A",
+      "clauseNumber": 4,
+      "clauseMarker": "(4)",
+      "verbatimText": "ALL DOCUMENTS MUST BE IN ENGLISH.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.5",
+      "field": "47A",
+      "clauseNumber": 5,
+      "clauseMarker": "(5)",
+      "verbatimText": "PACKING: GOODS MUST BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING TO AVOID DAMAGE/PILFERAGE DURING THE TRANSIT WHICH MUST BE CERTIFIED BY THE BENEFICIARY IN THE INVOICE AND THE PACKING LIST.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.6",
+      "field": "47A",
+      "clauseNumber": 6,
+      "clauseMarker": "(6)",
+      "verbatimText": "EACH SET OF DISCREPANT DOCUMENT IF ACCEPTED AN AMOUNT OF DOCUMENT VALUE UP TO USD 10000,00 FOR USD 30 AND DOCUMENT VALUE USD10001.00 TO USD 50000,00 FOR USD 50 AND DOCUMENT VALUE USD 50001.00 AND ABOVE FOR USD 100 PLUS SWIFT CHARGE WILL BE DEDUCTED FROM THE BILL VALUE AS DISCREPANCY CHARGES.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.7",
+      "field": "47A",
+      "clauseNumber": 7,
+      "clauseMarker": "(7)",
+      "verbatimText": "QUANTITY, GROSS AND NET WEIGHT OF THE GOODS MUST BE MENTIONED IN INVOICE,PACKING LIST AND BILL OF LADING .",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.8",
+      "field": "47A",
+      "clauseNumber": 8,
+      "clauseMarker": "(8)",
+      "verbatimText": "THE NAME OF SHIPPING AGENT/LOCAL AGENT WITH DETAILED ADDRESS MUST BE MENTIONED IN BILL OF LADING AT PORT OF DISCHARGE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.9",
+      "field": "47A",
+      "clauseNumber": 9,
+      "clauseMarker": "(9)",
+      "verbatimText": "IMPORT UNDER BONDED WARE HOUSE LICENCE SYSTEM.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.10",
+      "field": "47A",
+      "clauseNumber": 10,
+      "clauseMarker": "(10)",
+      "verbatimText": "MATURITY DATE WILL BE COUNTED FROM THE DATE OF BILL OF LADING .",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.11",
+      "field": "47A",
+      "clauseNumber": 11,
+      "clauseMarker": "(11)",
+      "verbatimText": "14 DAYS FREE CONTAINER DETENTION ALLOWED AT DESTINATION PORT WHICH MUST BE MENTIONED IN BL.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ]
+}

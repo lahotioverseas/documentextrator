@@ -1,0 +1,27 @@
+{
+  "amendmentNo": null,
+  "amendmentDate": "260913",
+  "narrative": "31D: Date and Place of Expiry 261110INDIA\n44C: Latest Date of Shipment 261025\n48: Period for Presentation in Days 17",
+  "changes": [
+    {
+      "field": "31D",
+      "oldValue": "260930",
+      "newValue": "261110",
+      "impact": "Extended Expiry Date to November 10, 2026."
+    },
+    {
+      "field": "44C",
+      "oldValue": "260915",
+      "newValue": "261025",
+      "impact": "Extended Latest Shipment Date to October 25, 2026."
+    },
+    {
+      "field": "48",
+      "oldValue": "16",
+      "newValue": "17",
+      "impact": "Increased Presentation Days to 17 days."
+    }
+  ],
+  "id": "AMD-2",
+  "appliedAt": "2026-12-21T05:34:42.318Z"
+}

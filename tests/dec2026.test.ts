@@ -48,7 +48,7 @@ has('0307 mandated 47A text    <- on COO', d0307.certificateOfOrigin.goodsDescri
 has('0307 mandated 47A text    <- on BOE', d0307.billOfExchange.headerText, 'SALES CONTRACT: LKL/ALDI/002/2026');
 has('0307 notify 1             <- applicant', d0307.billOfLading.notifyParty1, 'LIBERTY KNITWEAR LTD.');
 has('0307 notify 2             <- issuing bank, field 78 address', d0307.billOfLading.notifyParty2, 'SHAHJALAL ISLAMI BANK PLC', 'HOUSE NO. 11, ROAD NO. 113/A');
-eq('0307 packing heading       <- LC asks for a DETAILED packing list', d0307.packingList.docHeading, 'DETAILS PACKING LIST');
+eq('0307 packing heading       <- LC asks for a DETAILED packing list', d0307.packingList.docHeading, 'DETAILED PACKING LIST');
 eq('0307 BOE date              <- B/L date', d0307.billOfExchange.date, '25-09-2026');
 eq('0307 BOE tenor             <- LC 42C', d0307.billOfExchange.tenor, 'AT 150 DAYS FROM THE DATE OF BL');
 has('0307 BOE drawee           <- LC 42A', d0307.billOfExchange.drawee, 'SJBLBDDHCPC', 'SHAHJALAL ISLAMI BANK PLC.');
@@ -118,7 +118,7 @@ has('0394 notify 2             <- issuing bank', d0394.billOfLading.notifyParty2
 eq('0394 BOE pay to            <- negotiating bank chosen in Stage 4, with account', d0394.billOfExchange.payToOrderOf,
   'YES BANK LIMITED., GROUND FLOOR, MALABAR VIEW, NEAR CAFE COFFEE DAY, MARINE DRIVE, MUMBAI-400007. INDIA ACCOUNT NO. 018986700000705');
 has('0394 BOE drawee           <- LC 42A', d0394.billOfExchange.drawee, 'ALARBDDHA091', 'AL-ARAFAH ISLAMI BANK PLC.');
-eq('0394 packing heading       <- LC asks for a DETAILED packing list', d0394.packingList.docHeading, 'DETAILS PACKING LIST');
+eq('0394 packing heading       <- LC asks for a DETAILED packing list', d0394.packingList.docHeading, 'DETAILED PACKING LIST');
 eq('0394 shipment advice to    <- insurer + applicant', cert(d0394, '46A.4', 'SHIPMENT ADVICE')?.recipients?.map(r => r.email).join(' | '), 'headoffice@federalinsubd.com | msdyeing@gmail.com');
 lacks('0394 nothing from 0307/0454', JSON.stringify(d0394), 'SHAHJALAL', 'ECHOTEX', 'LIBERTY', 'STANDARD CHARTERED', 'KEDAR');
 

@@ -1,0 +1,494 @@
+{
+  "lcNumber": "2600111200217",
+  "issueDate": "261002",
+  "advisingBankRef": "811-11-0180589",
+  "stepReference": "ISS 000",
+  "advisingBank": {
+    "name": "DBS BANK INDIA LIMITED",
+    "branch": "MUMBAI",
+    "swift": "DBSSINBBXXX",
+    "address": null
+  },
+  "issuingBank": {
+    "name": "HOCHIMINH CITY DEVELOPMENT JOINT STOCK COMMERCIAL BANK",
+    "swift": "HDBCVNVXXXX",
+    "city": "HO CHI MINH CITY",
+    "country": "VIETNAM"
+  },
+  "formOfCredit": "IRREVOCABLE",
+  "applicableRules": "UCP LATEST VERSION",
+  "expiryDate": "261230",
+  "expiryPlace": "IN INDIA",
+  "applicant": {
+    "name": "NEW STYLE VIETNAM TEXTILE LIMITED",
+    "address": "LOT A11.1, N7 RD, THANH THANH CONG INDUSTRIAL ZONE, TRANG BANG WARD, TAY NINH PROVINCE, VIETNAM",
+    "country": "VIETNAM",
+    "bin": null,
+    "tin": null,
+    "vat": null
+  },
+  "beneficiary": {
+    "name": "LAHOTI OVERSEAS LIMITED",
+    "address": "MUMBAI, INDIA"
+  },
+  "irnNumber": null,
+  "currency": "USD",
+  "amount": 810806.4,
+  "tolerancePercentage": {
+    "positive": 5,
+    "negative": 5
+  },
+  "availableWith": "ANY BANK IN INDIA",
+  "availableBy": "BY NEGOTIATION",
+  "tenor": "90 DAYS FROM B/L DATE",
+  "partialShipment": "ALLOWED",
+  "transhipment": "ALLOWED",
+  "portOfLoading": "ANY PORT IN INDIA",
+  "portOfDischarge": "ANY PORT IN HO CHI MINH CITY",
+  "placeOfReceipt": null,
+  "placeOfFinalDestination": null,
+  "latestShipmentDate": null,
+  "goodsDescriptionVerbatim": "1/SALE CONTRACT NO. S/0167A/26-27\n+ COMMODITY: NE 26/1 BCI COMBED 100PCT BCI COTTON COMBED YARN FOR KNITTING.\n+ QUANTITY: 45,120.00KGS (+/-5 PCT)\n+ UNIT PRICE: 3.07 USD/KG\n+ AMOUNT: USD 138,518.40 (+/-5 PCT)\n+ LATEST FOR SHIPMENT: 31-OCT-2026\n2/SALE CONTRACT NO. S/0167/26-27\n+ COMMODITY: NE 30/1 100PCT BCI COTTON YARN FOR KNITTING.\n+ QUANTITY: 225,600.00KGS (+/-5 PCT)\n+ UNIT PRICE: 2.98 USD/KG\n+ AMOUNT: USD 672,288.00 (+/-5 PCT)\n+ LATEST FOR SHIPMENT: 31-DEC-2026\nTRADE TERM: CIF ANY PORT IN HO CHI MINH CITY, VIETNAM AS PER INCOTERMS 2020",
+  "contractReference": "S/0167A/26-27",
+  "drawee": "HDBCVNVX\nHOCHIMINH CITY DEVELOPMENT JOINT STOCK\nCOMMERCIAL BANK\nHDBANK TOWER 25, NGUYEN THI MINH KHAI BEN\nNGHE DIST 1\nHO CHI MINH CITY, VN",
+  "goodsQuantity": 270720,
+  "goodsQuantityUom": "KGS",
+  "unitPrice": null,
+  "freightTotal": null,
+  "goodsItems": [
+    {
+      "description": "COMMODITY: NE 26/1 BCI COMBED 100PCT BCI COTTON COMBED YARN FOR KNITTING.",
+      "quantity": 45120,
+      "uom": "KGS",
+      "unitPrice": 3.07,
+      "amount": 138518.4,
+      "contractRef": "S/0167A/26-27"
+    },
+    {
+      "description": "COMMODITY: NE 30/1 100PCT BCI COTTON YARN FOR KNITTING.",
+      "quantity": 225600,
+      "uom": "KGS",
+      "unitPrice": 2.98,
+      "amount": 672288,
+      "contractRef": "S/0167/26-27"
+    }
+  ],
+  "applicantBank": null,
+  "notifyParties": [
+    "APPLICANT"
+  ],
+  "periodForPresentationDays": null,
+  "presentationPeriodDays": null,
+  "confirmationInstructions": "WITHOUT",
+  "chargesNarrative": "ALL BANKING CHARGES OUTSIDE INDIA, LC AMENDMENT CHARGES ARE FOR APPLICANT'S ACCOUNT.",
+  "instructionsToBank": null,
+  "raw46AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "1.",
+      "verbatimText": "SIGNED COMMERCIAL INVOICE IN 3 ORIGINAL AND 3 COPIES INDICATING LC NUMBER AND CONTRACT NO. S/0167A/26-27 DATED 09 SEPTEMBER 2026, CONTRACT NO. S/0167/26-27 DATED 09 SEPTEMBER 2026."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "2.",
+      "verbatimText": "PACKING LIST IN 3 ORIGINALS AND 3 COPIES."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "3.",
+      "verbatimText": "FULL SET OF ORIGINAL CLEAN ON BOARD OCEAN BILL OF LADING MADE OUT TO THE ORDER OF HOCHIMINH CITY DEVELOPMENT JOINT STOCK COMMERCIAL BANK-TAY NINH BRANCH, NOTIFY APPLICANT, MARKED FREIGHT PREPAID, AND SHOWING L/C NUMBER AND DATE."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "4.",
+      "verbatimText": "CERTIFICATE OF ORIGIN IN 1 ORIGINAL AND 1 COPY."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "5.",
+      "verbatimText": "FULL SET OF ORIGINAL INSURANCE POLICY OR CERTIFICATE COVERING ALL RISK FOR 110PCT OF INVOICE VALUE, IN INVOICE CURRENCY, BLANK ENDORSED, INDICATING CLAIM PAYABLE IN VIETNAM AND INDICATING THE SURVEY AGENT IN VIETNAM, STATING TOTAL NUMBER OF ORIGINALS BE ISSUED"
+    }
+  ],
+  "raw47AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "1/",
+      "verbatimText": "ALTERATION OR ADDITION ON DOCUMENTS MUST BE STAMPED AND SIGNED BY ISSUER."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "2/",
+      "verbatimText": "ALL DOCUMENTS MUST BE MADE IN ENGLISH/VIETNAMESE EXCEPT PREPRINTED FORM AND STAMP, SIGNED, DATED AND MUST BE PRESENTED THROUGH THE BENEFICIARY'S BANK."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "3/",
+      "verbatimText": "OUR HANDLING FEE (0.0363PCT MIN:USD36.30 MAX:USD181.50) WILL BE DEDUCTED FROM PROCEEDS UPON PRESENTATION OF EACH SET OF DOCS."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "4/",
+      "verbatimText": "USD88 FEE WILL BE DEDUCTED FROM THE PROCEEDS FOR EACH SET OF DISCREPANT DOCUMENTS UNDER THIS L/C."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "5/",
+      "verbatimText": "TT REIMBURSEMENT CLAIM NOT ALLOWED."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "6/",
+      "verbatimText": "DOCUMENTS RECEIVED ON OUR NON BANKING DAY (SATURDAY,SUNDAY OR HOLIDAYS) OR AFTER 03:00 PM WILL BE PROCESSED ON THE NEXT BANKING DAY."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "7/",
+      "verbatimText": "BENEFICIARY'S CERTIFICATE CONFIRMING THEIR ACCEPTANCE OR REJECTION OF THE AMENDMENTS ISSUED UNDER THIS L/C. QUOTING THE RELEVANT AMENDMENT NUMBER IS REQUIRED FOR PRESENTATION UNDER THIS L/C. SUCH CERTIFICATE IS NOT REQUIRED IF NO AMENDMENT HAS BEEN ISSUED UNDER THIS L/C."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "8/",
+      "verbatimText": "ONE EXTRA COPY OF FULL DOCUMENTS REQUIRED FOR ISSUING BANK'S FILE. OTHERWISE, A FEE FOR USD11 WILL BE DEDUCTED FROM PROCEEDS UPON PYMT."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "9/",
+      "verbatimText": "THE AMOUNT AND DATE OF EACH DRAWING MUST BE DULY ENDORSED ON THE REVERSE OF THE ORIGINAL LC."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "10/",
+      "verbatimText": "ON RECEIPT OF DOCS AND TIME DRAFTS, PLS SEND TO HOCHIMINH CITY DEVELOPMENT JSC BANK,ADDRESS: NO.440, 30/4 STREET, TAN NINH WARD, TAY NINH PROVINCE,VIETNAM BY COURIER SERVICE IN ONE LT. ATTN: MS. PHAM THI THANH TRAM-TEL: 0903 518 529 OR MS. LUONG THI KIM NGOC - TEL: 0325 300 349"
+    },
+    {
+      "clauseNumber": 11,
+      "clauseMarker": "11/",
+      "verbatimText": "BENEFICIARY'S ADDRESS:307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL, MUMBAI, MAHARASHTRA-400034, INDIA."
+    },
+    {
+      "clauseNumber": 12,
+      "clauseMarker": "12/",
+      "verbatimText": "PRESENTATION: DOCUMENTARY TO BE PRESENTED WITHIN THE VALIDITY OF THIS DOCUMENTARY CREDIT."
+    }
+  ],
+  "field46AClauses": [
+    {
+      "id": "46A.1",
+      "field": "46A",
+      "clauseNumber": 1,
+      "clauseMarker": "1.",
+      "verbatimText": "SIGNED COMMERCIAL INVOICE IN 3 ORIGINAL AND 3 COPIES INDICATING LC NUMBER AND CONTRACT NO. S/0167A/26-27 DATED 09 SEPTEMBER 2026, CONTRACT NO. S/0167/26-27 DATED 09 SEPTEMBER 2026.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.2",
+      "field": "46A",
+      "clauseNumber": 2,
+      "clauseMarker": "2.",
+      "verbatimText": "PACKING LIST IN 3 ORIGINALS AND 3 COPIES.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.3",
+      "field": "46A",
+      "clauseNumber": 3,
+      "clauseMarker": "3.",
+      "verbatimText": "FULL SET OF ORIGINAL CLEAN ON BOARD OCEAN BILL OF LADING MADE OUT TO THE ORDER OF HOCHIMINH CITY DEVELOPMENT JOINT STOCK COMMERCIAL BANK-TAY NINH BRANCH, NOTIFY APPLICANT, MARKED FREIGHT PREPAID, AND SHOWING L/C NUMBER AND DATE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.4",
+      "field": "46A",
+      "clauseNumber": 4,
+      "clauseMarker": "4.",
+      "verbatimText": "CERTIFICATE OF ORIGIN IN 1 ORIGINAL AND 1 COPY.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.5",
+      "field": "46A",
+      "clauseNumber": 5,
+      "clauseMarker": "5.",
+      "verbatimText": "FULL SET OF ORIGINAL INSURANCE POLICY OR CERTIFICATE COVERING ALL RISK FOR 110PCT OF INVOICE VALUE, IN INVOICE CURRENCY, BLANK ENDORSED, INDICATING CLAIM PAYABLE IN VIETNAM AND INDICATING THE SURVEY AGENT IN VIETNAM, STATING TOTAL NUMBER OF ORIGINALS BE ISSUED",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ],
+  "field47AClauses": [
+    {
+      "id": "47A.1",
+      "field": "47A",
+      "clauseNumber": 1,
+      "clauseMarker": "1/",
+      "verbatimText": "ALTERATION OR ADDITION ON DOCUMENTS MUST BE STAMPED AND SIGNED BY ISSUER.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.2",
+      "field": "47A",
+      "clauseNumber": 2,
+      "clauseMarker": "2/",
+      "verbatimText": "ALL DOCUMENTS MUST BE MADE IN ENGLISH/VIETNAMESE EXCEPT PREPRINTED FORM AND STAMP, SIGNED, DATED AND MUST BE PRESENTED THROUGH THE BENEFICIARY'S BANK.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.3",
+      "field": "47A",
+      "clauseNumber": 3,
+      "clauseMarker": "3/",
+      "verbatimText": "OUR HANDLING FEE (0.0363PCT MIN:USD36.30 MAX:USD181.50) WILL BE DEDUCTED FROM PROCEEDS UPON PRESENTATION OF EACH SET OF DOCS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.4",
+      "field": "47A",
+      "clauseNumber": 4,
+      "clauseMarker": "4/",
+      "verbatimText": "USD88 FEE WILL BE DEDUCTED FROM THE PROCEEDS FOR EACH SET OF DISCREPANT DOCUMENTS UNDER THIS L/C.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.5",
+      "field": "47A",
+      "clauseNumber": 5,
+      "clauseMarker": "5/",
+      "verbatimText": "TT REIMBURSEMENT CLAIM NOT ALLOWED.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.6",
+      "field": "47A",
+      "clauseNumber": 6,
+      "clauseMarker": "6/",
+      "verbatimText": "DOCUMENTS RECEIVED ON OUR NON BANKING DAY (SATURDAY,SUNDAY OR HOLIDAYS) OR AFTER 03:00 PM WILL BE PROCESSED ON THE NEXT BANKING DAY.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.7",
+      "field": "47A",
+      "clauseNumber": 7,
+      "clauseMarker": "7/",
+      "verbatimText": "BENEFICIARY'S CERTIFICATE CONFIRMING THEIR ACCEPTANCE OR REJECTION OF THE AMENDMENTS ISSUED UNDER THIS L/C. QUOTING THE RELEVANT AMENDMENT NUMBER IS REQUIRED FOR PRESENTATION UNDER THIS L/C. SUCH CERTIFICATE IS NOT REQUIRED IF NO AMENDMENT HAS BEEN ISSUED UNDER THIS L/C.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.8",
+      "field": "47A",
+      "clauseNumber": 8,
+      "clauseMarker": "8/",
+      "verbatimText": "ONE EXTRA COPY OF FULL DOCUMENTS REQUIRED FOR ISSUING BANK'S FILE. OTHERWISE, A FEE FOR USD11 WILL BE DEDUCTED FROM PROCEEDS UPON PYMT.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.9",
+      "field": "47A",
+      "clauseNumber": 9,
+      "clauseMarker": "9/",
+      "verbatimText": "THE AMOUNT AND DATE OF EACH DRAWING MUST BE DULY ENDORSED ON THE REVERSE OF THE ORIGINAL LC.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.10",
+      "field": "47A",
+      "clauseNumber": 10,
+      "clauseMarker": "10/",
+      "verbatimText": "ON RECEIPT OF DOCS AND TIME DRAFTS, PLS SEND TO HOCHIMINH CITY DEVELOPMENT JSC BANK,ADDRESS: NO.440, 30/4 STREET, TAN NINH WARD, TAY NINH PROVINCE,VIETNAM BY COURIER SERVICE IN ONE LT. ATTN: MS. PHAM THI THANH TRAM-TEL: 0903 518 529 OR MS. LUONG THI KIM NGOC - TEL: 0325 300 349",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.11",
+      "field": "47A",
+      "clauseNumber": 11,
+      "clauseMarker": "11/",
+      "verbatimText": "BENEFICIARY'S ADDRESS:307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL, MUMBAI, MAHARASHTRA-400034, INDIA.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.12",
+      "field": "47A",
+      "clauseNumber": 12,
+      "clauseMarker": "12/",
+      "verbatimText": "PRESENTATION: DOCUMENTARY TO BE PRESENTED WITHIN THE VALIDITY OF THIS DOCUMENTARY CREDIT.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ]
+}
