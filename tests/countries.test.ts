@@ -6,6 +6,7 @@ import { readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { exportDataFromPreShipment, generateFinalDocumentSet, blExtraLines } from '../src/lib/documentGenerators';
 import { mergeSaleContracts } from '../src/lib/contracts';
+import { syncDocumentField, syncInvoiceLineItem } from '../src/lib/documentSync';
 
 let passed = 0;
 const failures: string[] = [];
@@ -23,12 +24,12 @@ function eq(label: string, got: unknown, expected: unknown) {
   else failures.push(`${label}\n    expected: ${JSON.stringify(expected)}\n    got:      ${JSON.stringify(got)}`);
 }
 
-function build(inv: string, patchContract?: (c: any) => any) {
+function build(inv: string, patchContract?: (c: any) => any, patchLC?: (lc: any) => any) {
   const dir = fileURLToPath(new URL(`./fixtures/sets/${inv}`, import.meta.url));
   const j = (n: string) => existsSync(`${dir}/${n}.json`) ? JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8')) : null;
   const amds: any[] = [];
   for (let i = 1; j(`amd${i}`); i++) amds.push(j(`amd${i}`));
-  const lc = j('lc');
+  const lc = patchLC ? patchLC(j('lc')) : j('lc');
   // contract2.json, contract3.json ...: more sale contracts shipped under the same LC (LOL/0481)
   const contracts = [j('contract')];
   for (let i = 2; j(`contract${i}`); i++) contracts.push(j(`contract${i}`));
@@ -240,6 +241,53 @@ has('0457 B/E header as the clerk types it', build('0457').billOfExchange.header
   has('0454 consignee BIN', inv.consignee, '000002689-0002');
   has('0454 buyer BIN', inv.buyerIfOtherThanConsignee, 'BIN NO. 000368453-0103');
   has('0454 port of loading line', desc, 'PORT OF LOADING: MUNDRA, INDIA');
+  eq('0454 buyer order = 46A proforma', inv.buyersOrderNo, 'S/0186/26-27');
+}
+// LOL/0545 (same LC): the LC reader put the applicant's EXPORT CONTRACT NO. in contractReference -> the buyer's order
+// is still the proforma named in 46A point 1, also with no order no. on the pre-shipment invoice
+{
+  const d = build('0454', undefined, lc => ({ ...lc, contractReference: 'ETL/ITX-SC/2026/001' }));
+  const d2 = build('0454', c => ({ ...c, contractNo: '' }), lc => ({ ...lc, contractReference: 'ETL/ITX-SC/2026/001', goodsDescriptionVerbatim: lc.goodsDescriptionVerbatim }));
+  eq('0545 order from 46A clause', d2.commercialInvoice.buyersOrderNo, 'S/0186/26-27');
+  eq('0545 buyer order not the applicant contract', d.commercialInvoice.buyersOrderNo, 'S/0186/26-27');
+  eq('0545 COO contract ref', d.certificateOfOrigin.contractReference, 'S/0186/26-27');
+}
+// B/E: the LC number once, however the LC reader wrote the number or the mandate's label
+{
+  const once = (t: string) => (t.replace(/[^A-Z0-9]/gi, '').match(/411012739444L/gi) || []).length;
+  const with47A7 = (text: string) => (lc: any) => ({ ...lc, field47AClauses: lc.field47AClauses.map((c: any) => (/411012739444/.test(c.verbatimText) ? { ...c, verbatimText: text } : c)) });
+  const variants: [string, (lc: any) => any][] = [
+    ['as read', lc => lc],
+    ['number without dash', lc => ({ ...lc, lcNumber: '411012739444L' })],
+    ['NUMBER AND DATE label', with47A7('ALL SHIPPING DOCUMENTS MUST MENTION DOCUMENTARY CREDIT NUMBER AND DATE: 411012739444-L DATE 26.10.2026, BANGLADESH BANK DC REFERENCE NUMBER: 249026062415 AND LC ISSUING BANK NAME AND BIN.')],
+    ['L/C NO. with space in number', with47A7('ALL SHIPPING DOCUMENTS MUST MENTION THE L/C NO. 411012739444 L AND BANGLADESH BANK DC REFERENCE NUMBER: 249026062415.')]
+  ];
+  for (const [name, patch] of variants) {
+    const h = build('0454', undefined, patch).billOfExchange.headerText || '';
+    eq(`0545 B/E LC number once (${name})`, once(h), 1);
+    has(`0545 B/E keeps DC reference (${name})`, h, 'BANGLADESH BANK DC REFERENCE NUMBER: 249026062415');
+  }
+}
+
+// B/E "packages shipped by" (Lahoti rule 2026-12-23): sea -> the vessel / voyage, land -> BY ROAD; a package-count edit
+// does not reach it, a vessel edit does (sea only)
+{
+  const d = build('0454');
+  eq('B/E shipped by: sea vessel', d.billOfExchange.packagesShippedBy, 'OOCL WASHINGTON VOY.NO.099 E');
+  const dir = fileURLToPath(new URL('./fixtures/sets/0454', import.meta.url));
+  const j = (n: string) => JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8'));
+  const noVessel = generateFinalDocumentSet(exportDataFromPreShipment({ ...j('pre'), vesselFlightNo: '' }, j('lc'), j('contract')), j('lc'), [], undefined, { ...j('ship'), vehicleOrVessel: '' });
+  eq('B/E shipped by: sea, vessel not known yet -> blank (not BY SEA)', noVessel.billOfExchange.packagesShippedBy, '');
+  const pkgEdit = syncInvoiceLineItem(d, 0, 'noAndKindOfPkg', '481 CARTONS');
+  eq('B/E shipped by: package edit leaves it', pkgEdit.billOfExchange.packagesShippedBy, 'OOCL WASHINGTON VOY.NO.099 E');
+  const pkgEdit2 = syncDocumentField(d, 'packing', 'noAndKindOfPkg', '481 CARTONS');
+  eq('B/E shipped by: packing count edit leaves it', pkgEdit2.billOfExchange.packagesShippedBy, 'OOCL WASHINGTON VOY.NO.099 E');
+  const beEdit = syncDocumentField(d, 'boe', 'packagesShippedBy', 'OOCL WASHINGTON V.099E');
+  eq('B/E shipped by: own edit stays on the B/E', beEdit.billOfExchange.packagesShippedBy, 'OOCL WASHINGTON V.099E');
+  eq('B/E shipped by: own edit does not change packing count', beEdit.packingList.noAndKindOfPkg, d.packingList.noAndKindOfPkg);
+  eq('B/E shipped by: vessel edit (sea) follows', syncDocumentField(d, 'invoice', 'vesselFlightNo', 'MSC ANNA VOY 12E').billOfExchange.packagesShippedBy, 'MSC ANNA VOY 12E');
+  const road = { ...d, billOfExchange: { ...d.billOfExchange, packagesShippedBy: 'BY ROAD' } };
+  eq('B/E shipped by: vessel/truck edit (road) stays BY ROAD', syncDocumentField(road, 'invoice', 'vesselFlightNo', 'WB 23 A 1234').billOfExchange.packagesShippedBy, 'BY ROAD');
 }
 
 // ---------------- LOL/0361 Bangladesh (Jamuna Bank, 2 amendments): five products in a QUANTITY / UNIT PRICE / AMNT

@@ -132,7 +132,7 @@ export function reviewFinalDocuments(
   // ---------------- shipment details (stage 4)
   if (!shipment?.transportDocNo) add({ level: 'error', doc: 'bl', title: `No ${isRoad ? 'LR' : 'B/L'} number`, detail: 'Enter or upload it in stage 4: the invoice, B/E and certificates refer to it.' });
   if (!shipment?.transportDocDate) add({ level: 'error', doc: 'bl', title: `No ${isRoad ? 'LR' : 'B/L'} date`, detail: 'The documents are dated on it and the usance is counted from it.' });
-  if (!isRoad && !norm(shipment?.vehicleOrVessel)) add({ level: 'check', doc: 'invoice', title: 'No vessel / voyage', detail: 'Enter it in stage 4.' });
+  if (!isRoad && !norm(shipment?.vehicleOrVessel)) add({ level: 'check', doc: 'invoice', title: 'No vessel / voyage', detail: 'Enter it in stage 4. The bill of exchange "packages shipped by" line shows it.' });
   if (!isRoad && !norm(shipment?.containerSealNo)) add({ level: 'check', doc: 'packing', title: 'No container / seal number', detail: 'Enter it in stage 4.' });
   if (pl.showPackingDetails !== false && pl.packingRows?.length) {
     if (pl.packingRows.some(r => r.netWtKg == null || r.grossWtKg == null)) {

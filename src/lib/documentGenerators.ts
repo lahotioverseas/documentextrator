@@ -2074,7 +2074,8 @@ function fillMandate(content: string, ctx: MandateContext): string[] {
   let s = content.replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim().replace(/^[+\s]+/, '').replace(/[\s,;]+$/, '');
   s = s.replace(/\bL\/?C\s+NUMBER\s+AND\s+L\/?C\s+ISSUE\s+DATE\b/gi, `L/C NUMBER ${ctx.lcNumber} AND L/C ISSUE DATE ${ctx.lcDate}`);
   s = s.replace(/^(?:OUR\s+|THE\s+)?L\/?C\s+(?:NUMBER|NO\.?)\s*,?\s*(?:AND\s+)?(?:ISSUE\s+)?DATE\s*,\s*/i, `LETTER OF CREDIT NUMBER ${ctx.lcNumber} DATE ${ctx.lcDate}\n`);
-  s = s.replace(/\b(DOCUMENTARY\s+CREDIT\s+(?:NUMBER|NO\.?)\s*:?\s*[A-Z0-9][A-Z0-9\-\/]*)(?![\s,]*(?:DATE|DT|DTD)\b)/i, `$1 DATE ${ctx.lcDate}`);
+  // the number has a digit: in "DOCUMENTARY CREDIT NUMBER AND DATE: 411012739444-L" the "AN" of AND is not it
+  s = s.replace(/\b(DOCUMENTARY\s+CREDIT\s+(?:NUMBER|NO\.?)(?:\s+AND\s+DATE)?\s*:?\s*(?=[A-Z0-9\-\/]*\d)[A-Z0-9][A-Z0-9\-\/]*)(?![A-Z0-9\-\/])(?![\s,]*(?:DATED?|DT|DTD)\b)/i, `$1 DATE ${ctx.lcDate}`);
   s = s.replace(/\bPORT\s+OF\s+DISCHARGE\b(?!\s*:)\s*,?\s*/gi, `PORT OF DISCHARGE: ${ctx.portOfDischarge} `);
   s = s.replace(/\b(?:L\/?C\s+)?ISSUING\s+BANK'?S?\s+NAME\s+AND\s+BUSINESS\s+IDENTIFICATION\s+NO\.?\s*\(\s*BIN\s*\)\s*:?/i, `LC ISSUING BANK NAME: ${ctx.issuingBankShort} AND BUSINESS IDENTIFICATION NO. (BIN):`);
   s = s.replace(/\b(?:THE\s+)?(?:L\/?C\s+)?ISSUING\s+BANK'?S?\s+NAME\s*(?:,|AND)?\s*ADDRESS(?:ES)?\s*,?\s*/i, `L/C ISSUING BANK: ${ctx.issuingBank.replace(/[.\s]+$/, '')}. `);
@@ -2212,7 +2213,7 @@ function isParticiple(word: string): boolean {
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-23.3';
+export const DOC_GENERATOR_VERSION = '2026-12-23.5';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,
@@ -2334,7 +2335,16 @@ export function generateFinalDocumentSet(
   // Several sale contracts in one shipment (LOL/0481): every proforma one of them names is this shipment's
   const ownProformas = Array.from(new Set((draftData.contractNos || []).map(pickBy).filter((p): p is string => !!p)));
   const proformaNo = ownProformas[0] || (proformas.length > 1 && (pickBy(draftData.contractNo) || pickBy(draftData.buyersOrderNo))) || proformas[0];
-  const buyersOrderNo = proformaNo || lc.contractReference || draftData.buyersOrderNo || '';
+  // 45A "AS PER PROFORMA INVOICE (AS MENTIONED IN POINT NO.1 OF FIELD 46A)" (LOL/0454, 0545): the proforma is in that
+  // clause's "A) PROFORMA INVOICE NUMBER AND DATE: S/0186/26-27". The LC reader's contractReference can instead hold the
+  // applicant's own contract ("H) EXPORT CONTRACT NO. ETL/ITX-SC/2026/001"), which is not the buyer's order
+  const clauseProforma = proformaNo ? undefined : clauses
+    .map(c => c.verbatimText.replace(/\s+/g, ' ').match(new RegExp(String.raw`PROFORMA\s+INVOICE\s+(?:NUMBER(?:\s+AND\s+DATE)?|NO\.?)\s*[:\-]?\s*(${PROFORMA})`, 'i'))?.[1])
+    .find(Boolean);
+  // Lahoti's own sale contract / proforma number (S/0186/26-27); the applicant's contract no. is not
+  const ownRef = (ref?: string) => (ref && new RegExp(String.raw`^\s*${PROFORMA}`, 'i').test(ref) ? ref : '');
+  const buyersOrderNo = proformaNo || clauseProforma || ownRef(lc.contractReference) || draftData.buyersOrderNo
+    || ownRef(draftData.contractNo) || lc.contractReference || '';
 
   // 45A for this shipment: only the proforma it ships under, and "PROFORMA INVOICE (AS MENTIONED IN POINT
   // NO.1 OF FIELD 46A)" spelled out from that clause
@@ -3356,7 +3366,9 @@ export function generateFinalDocumentSet(
       drawee: deriveDrawee(lc, clauses),
       drawer: exporter,
       accountOf: pkgDisplay,
-      packagesShippedBy: transport.isRoad ? 'BY ROAD' : (shipment?.vehicleOrVessel || 'BY SEA'),
+      // Lahoti rule (2026-12-23): land export -> BY ROAD (never the truck no.); sea -> the vessel and voyage, blank
+      // for the clerk until the vessel is known
+      packagesShippedBy: vesselForDocs,
       blAirBillRef: tdNo ? `${tdNo} DT.${formatTradeDate(tdDate, '/', true)}` : '',
       // An LC that orders nothing onto all documents, outside Bangladesh, has the draft line alone (LOL/0440, 0481);
       // the Vietnam set names the issuing bank after it ("... DATE 261002 OF HOCHIMINH CITY DEVELOPMENT JOINT STOCK
@@ -3370,9 +3382,14 @@ export function generateFinalDocumentSet(
         // DATE 261025" is not printed a second time (LOL/0457 B/E: "... DATE 261025 IRC NO.BA-0168972 ...")
         const lcNo = (lc.lcNumber || '').trim();
         let rest = refAndMandateAlone.join(' ');
-        if (lcNo && drawnUnder.includes(lcNo)) {
-          const no = lcNo.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
-          rest = rest.replace(new RegExp(String.raw`^\s*(?:(?:LETTER\s+OF|DOCUMENTARY)\s+CREDIT|L\/\s?C|LC|DC|CREDIT)\s*(?:NUMBER|NO\.?)\s*[:\-]?\s*${no}\b\s*(?:[,.]?\s*(?:(?:L\/C|LC|DC)\s+)?(?:ISSUE\s+)?(?:DATED?|DTD?\.?)\s*[:\-]?\s*[\d.\/-]*\d)?\s*[,.;]?\s*`, 'i'), '');
+        // The number is matched whatever its separators ("411012739444-L" / "411012739444 L" / "411012739444L"), and
+        // under any of the LC's names for it ("DOCUMENTARY CREDIT NUMBER AND DATE:", "EXPORT L/C NO.", "THE LC NO.")
+        const bare = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (lcNo && bare(drawnUnder).includes(bare(lcNo))) {
+          const no = bare(lcNo).split('').join(String.raw`[\s\-\/.]*`);
+          // every opening that names it: a reference line put in front ("LETTER OF CREDIT NUMBER .. DATE ..") and the LC's own
+          const opening = new RegExp(String.raw`^\s*(?:(?:THE|OUR|SAID|EXPORT|IMPORT|IRREVOCABLE)\s+)*(?:(?:LETTER\s+OF|DOCUMENTARY)\s+CREDIT|L\s?\/\s?C|LC|DC|CREDIT)\s*(?:NUMBER|NO\.?|#)\s*(?:AND\s+DATE\s*)?[:\-]?\s*${no}(?![A-Z0-9])\s*(?:[,.]?\s*(?:(?:L\/C|LC|DC)\s+)?(?:ISSUE\s+)?(?:DATED?|DTD?\.?)\s*[:\-]?\s*[\d.\/-]*\d)?\s*[,.;]?\s*(?:AND\s+)?`, 'i');
+          while (opening.test(rest)) rest = rest.replace(opening, '');
         }
         return [drawnUnder, rest, mandates.length ? '' : 'COUNTRY OF ORIGIN: INDIA'].filter(Boolean).join('\n');
       })(),

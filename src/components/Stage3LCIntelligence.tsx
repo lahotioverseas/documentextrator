@@ -7,7 +7,7 @@ import {
   SaleContractData,
   ExportData
 } from '../types';
-import { convertFileToVisionParts } from '../lib/pdfVisionHelper';
+import { convertFileToVisionParts, filePartsForUpload } from '../lib/pdfVisionHelper';
 import { AmendmentDiffModal } from './AmendmentDiffModal';
 import { InlineEditable } from './InlineEditable';
 import { lcGoodsItems, deriveTenor } from '../lib/documentGenerators';
@@ -249,18 +249,35 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
     setAmdBusy({ file: file.name, step: 1, startedAt: Date.now() });
 
     try {
-      const { pages, extractedText } = await convertFileToVisionParts(file);
+      const { imageParts, textContent } = await filePartsForUpload(file);
       setAmdBusy(b => (b ? { ...b, step: 2 } : b));
 
-      const res = await fetch('/api/extract-amendment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageParts: pages.map(p => ({ mimeType: p.mimeType, data: p.data })),
-          textContent: extractedText,
-          currentLC: lcDetails
-        })
-      });
+      // Only what the amendment reader looks at: the whole LC (goods items, clause analysis ...) made the upload big
+      const clauseText = (list?: any[]) => (list || []).map((c: any) => ({ id: c.id, clauseNumber: c.clauseNumber, verbatimText: c.verbatimText }));
+      const currentLC = {
+        lcNumber: lcDetails.lcNumber,
+        amount: lcDetails.amount,
+        expiryDate: lcDetails.expiryDate,
+        latestShipmentDate: lcDetails.latestShipmentDate,
+        periodForPresentationDays: (lcDetails as any).periodForPresentationDays,
+        presentationPeriodDays: lcDetails.presentationPeriodDays,
+        field46AClauses: clauseText(lcDetails.field46AClauses?.length ? lcDetails.field46AClauses : (lcDetails as any).raw46AClauses),
+        field47AClauses: clauseText(lcDetails.field47AClauses?.length ? lcDetails.field47AClauses : (lcDetails as any).raw47AClauses)
+      };
+      let res: Response;
+      try {
+        res = await fetch('/api/extract-amendment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageParts, textContent, currentLC }),
+          signal: AbortSignal.timeout(300_000)
+        });
+      } catch (netErr: any) {
+        throw new Error(netErr?.name === 'TimeoutError'
+          ? 'The amendment took more than 5 minutes to read. Please try again in a minute.'
+          : 'Could not reach the server. Check the internet connection and try again.');
+      }
+      if (res.status === 413) throw new Error('The amendment file is too large to upload. Please upload a smaller scan or only the amendment pages.');
 
       let json: any;
       try {

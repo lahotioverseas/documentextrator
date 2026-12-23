@@ -249,6 +249,8 @@ export function syncDocumentField(
       next.packingList.vesselFlightNo = strVal;
       next.billOfLading.vesselFlightNo = strVal;
       next.certificateOfOrigin.vesselFlightNo = strVal;
+      // B/E "packages shipped by": the vessel for a sea shipment; a land shipment stays BY ROAD
+      if (!/^\s*BY\s+ROAD\s*$/i.test(next.billOfExchange.packagesShippedBy || '')) next.billOfExchange.packagesShippedBy = strVal;
       next.beneficiaryCertificates = next.beneficiaryCertificates.map(c =>
         c.shipmentParticulars
           ? { ...c, shipmentParticulars: { ...c.shipmentParticulars, vessel: strVal } }
@@ -295,18 +297,22 @@ export function syncDocumentField(
       break;
     }
 
+    // B/E "packages shipped by": BY ROAD or the vessel, its own value (not the package count)
+    case 'packagesShippedBy': {
+      next.billOfExchange.packagesShippedBy = String(value ?? '');
+      break;
+    }
+
     // 21. PACKAGES COUNT & KIND
     case 'noAndKindOfPkg':
     case 'packagesCountAndKind':
     case 'totalCartonsOrPackages':
-    case 'cartonCountOrPackages':
-    case 'packagesShippedBy': {
+    case 'cartonCountOrPackages': {
       const strVal = String(value ?? '');
       next.packingList.noAndKindOfPkg = strVal;
       next.packingList.totalCartonsOrPackages = strVal;
       next.billOfLading.packagesCountAndKind = strVal;
       next.certificateOfOrigin.cartonCountOrPackages = strVal;
-      next.billOfExchange.packagesShippedBy = strVal;
       break;
     }
 
@@ -560,7 +566,6 @@ export function syncInvoiceLineItem(
     next.packingList.totalCartonsOrPackages = formatted;
     next.billOfLading.packagesCountAndKind = formatted;
     next.certificateOfOrigin.cartonCountOrPackages = formatted;
-    next.billOfExchange.packagesShippedBy = formatted;
 
     // Recalculate marksAndNos on packageKind change
     currentItem.marksAndNos = buildItemMarksAndNos(currentItem);
@@ -576,7 +581,6 @@ export function syncInvoiceLineItem(
     next.packingList.totalCartonsOrPackages = strVal;
     next.billOfLading.packagesCountAndKind = strVal;
     next.certificateOfOrigin.cartonCountOrPackages = strVal;
-    next.billOfExchange.packagesShippedBy = strVal;
   } else if (field === 'marksAndNos') {
     const strVal = String(value ?? '');
     currentItem.marksAndNos = strVal;
