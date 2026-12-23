@@ -655,7 +655,14 @@ export function applyAmendments(lc: LCDetails, amendments: LCAmendment[] = []): 
         const fragment = oldText && newText && newText.length < oldText.length / 2
           && oldText.slice(0, 20).toUpperCase() !== newText.slice(0, 20).toUpperCase()
           && /\bINSERT|\bADD(?:ED)?\b.*\bWORDS?\b|\bWITH\s+THE\s+EXISTING\b/i.test(a.narrative || '');
-        const verbatimText = fragment ? `${oldText.replace(/[.\s]+$/, '')} AND ${newText}` : c.verbatimText;
+        let verbatimText = fragment ? `${oldText.replace(/[.\s]+$/, '')} AND ${newText}` : c.verbatimText;
+        // The amendment's own words decide: "IN CLAUSE (02) UNDER F46A ... INSERT THE WORDS AS: ''X'' WITH THE EXISTING"
+        // adds exactly X; a reading that brings in words found in neither the LC nor the amendment (an AI run-on,
+        // LOL/0204: "... FORMALLY SET FORTH IN THIS DOCUMENTATION CLAUSE NO 02 ... TRANSIT PIPELINE ...") is not used
+        if (oldText && inventedWords(verbatimText, `${oldText} ${a.narrative || ''}`) > 4) {
+          const insert = amendmentInsert(a.narrative || '', field, c.clauseNumber ?? Number(String(c.id || '').split('.')[1]));
+          verbatimText = insert ? withInsertedWords(oldText, insert) : old!.verbatimText;
+        }
         byId.set(c.id, { ...(old || {}), ...c, verbatimText } as LCClause);
       });
       return Array.from(byId.values());
@@ -671,6 +678,33 @@ export function applyAmendments(lc: LCDetails, amendments: LCAmendment[] = []): 
     out = withAmendedFields(out, a.changes || []);
   }
   return withApplicantContinuation(out);
+}
+
+/** Words (4+ letters) of a patched clause that appear neither in the clause it replaces nor in the amendment. */
+function inventedWords(text: string, source: string): number {
+  const words = (s: string) => s.toUpperCase().match(/[A-Z]{4,}/g) || [];
+  const known = new Set(words(source));
+  return new Set(words(text).filter(w => !known.has(w))).size;
+}
+
+/**
+ * The inserted words joined to the clause; new H.S. codes take the place of the clause's old ones, as the clerk
+ * types it (LOL/0204: "(BANGLADESH) 5205.24.00, (INDIA) 5205.24.10" -> "BANGLADESH HS CODE:5205.23.00 AND INDIA ...")
+ */
+function withInsertedWords(oldText: string, insert: string): string {
+  const oldCodes = /\bH\.?\s*S\.?\s*CODE\s*(?:NO\.?)?\s*[:\-]?\s*(?:\(?[A-Z]+\)?\s*:?\s*\d{4}(?:\.\d{2}){1,3}\s*,?\s*(?:AND\s+)?)+/i;
+  if (/\d{4}\.\d{2}/.test(insert) && oldCodes.test(oldText)) {
+    return oldText.replace(oldCodes, `${insert.replace(/[.\s]+$/, '')} `).replace(/\s+([.,])/g, '$1').replace(/\s+$/, '');
+  }
+  return `${oldText.replace(/[.\s]+$/, '')} AND ${insert}`;
+}
+
+/** "IN CLAUSE (02) UNDER F46A OF THE LC PLEASE INSERT/ADD THE WORDS AS: ''X'' WITH THE EXISTING" -> X for that clause. */
+export function amendmentInsert(narrative: string, field: '46A' | '47A', clauseNo?: number): string {
+  if (!clauseNo || !Number.isFinite(clauseNo)) return '';
+  const text = narrative.replace(/\s+/g, ' ');
+  const re = new RegExp(String.raw`CLAUSE\s*(?:NO\.?\s*)?\(?\s*0*${clauseNo}\s*\)?\s*(?:UNDER|OF|IN)\s+(?:FIELD\s+)?F?\s*${field}\b[^'"\u2018\u201C]{0,80}?\b(?:INSERT|ADD)\b[^'"\u2018\u201C]{0,40}?(?:''|"|\u2018|\u201C|')\s*([^'"\u2019\u201D]{3,400}?)\s*(?:''|"|\u2019|\u201D|')\s*(?:WITH|TO|IN|AFTER)?\s*(?:THE\s+)?(?:EXISTING|END)`, 'i');
+  return (text.match(re)?.[1] || '').trim().replace(/[.\s]+$/, '') + (text.match(re) ? '.' : '');
 }
 
 /**
@@ -2178,7 +2212,7 @@ function isParticiple(word: string): boolean {
  * Bumped whenever the document rules change. A set saved in the browser under an older version is
  * rebuilt from its source data on load, so the screen never shows documents from superseded rules.
  */
-export const DOC_GENERATOR_VERSION = '2026-12-23.2';
+export const DOC_GENERATOR_VERSION = '2026-12-23.3';
 
 export function generateFinalDocumentSet(
   draftData: ExportData,

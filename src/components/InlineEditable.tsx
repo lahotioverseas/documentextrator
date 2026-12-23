@@ -36,6 +36,16 @@ export const InlineEditable: React.FC<InlineEditableProps> = ({
     setCurrentVal(value == null ? '' : String(value));
   }, [value]);
 
+  // A text box grows with its text (wrapped lines included), so nothing is hidden while editing
+  const fitHeight = () => {
+    const el = inputRef.current;
+    if (el instanceof HTMLTextAreaElement) {
+      el.style.height = 'auto';
+      el.style.height = `${Math.min(el.scrollHeight + 4, Math.round(window.innerHeight * 0.6))}px`;
+    }
+  };
+  useEffect(() => { if (isEditing) fitHeight(); }, [isEditing, currentVal]);
+
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();
@@ -86,8 +96,8 @@ export const InlineEditable: React.FC<InlineEditableProps> = ({
           onChange={(e) => setCurrentVal(e.target.value)}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
-          className={`w-full p-1.5 bg-blue-50/60 border-2 border-blue-500 rounded text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-xs font-sans ${inputClassName}`}
-          rows={Math.min(10, Math.max(2, currentVal.split('\n').length + 1))}
+          className={`block w-full min-w-[min(100%,24rem)] basis-full p-1.5 bg-blue-50/60 border-2 border-blue-500 rounded text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-xs font-sans leading-relaxed resize-y overflow-auto ${inputClassName}`}
+          rows={Math.max(3, currentVal.split('\n').length + 1)}
           placeholder={placeholder}
           onClick={(e) => e.stopPropagation()}
         />
@@ -102,7 +112,9 @@ export const InlineEditable: React.FC<InlineEditableProps> = ({
         onChange={(e) => setCurrentVal(e.target.value)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        className={`w-full px-1.5 py-0.5 bg-blue-50/60 border-2 border-blue-500 rounded text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-xs ${inputClassName}`}
+        // Sized to its text: "w-full" alone collapses to nothing inside a row ("L/C NO. [box] DATE [box]")
+        style={{ width: `calc(${Math.max(currentVal.length, placeholder.length > 20 ? 12 : placeholder.length) + 3}ch + 1rem)`, minWidth: '6rem', maxWidth: '100%' }}
+        className={`inline-block shrink-0 px-1.5 py-0.5 bg-blue-50/60 border-2 border-blue-500 rounded text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-xs ${inputClassName}`}
         placeholder={placeholder}
         onClick={(e) => e.stopPropagation()}
       />

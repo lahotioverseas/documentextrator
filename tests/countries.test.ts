@@ -148,6 +148,24 @@ for (const [set, no] of [['0457', '141626230085'], ['0454', '411012739444-L'], [
 lacks('0361 B/E: no repeated LC number opening', build('0361').billOfExchange.headerText, 'LETTER OF CREDIT NUMBER 304326060103');
 has('0457 B/E header as the clerk types it', build('0457').billOfExchange.headerText, 'DRAWN UNDER DOCUMENTARY CREDIT NO : 141626230085 DATE 261025\nIRC NO. BA-0168972');
 
+// ---------------- An amendment read badly by the AI (LOL/0204, Dec 2026): the clause came back with an invented run-on;
+// the amendment's own "INSERT THE WORDS AS: ''...'' WITH THE EXISTING" decides what is added
+{
+  const dir = fileURLToPath(new URL('./fixtures/sets/0204', import.meta.url));
+  const j = (n: string) => JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8'));
+  const amd = j('amd1');
+  const RUN_ON = 'MANUALLY SIGNED INVOICES IN 6(SIX) FOLDS MENTIONING IRC NO. BA-216085 AND H.S.CODE NO. BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10 FORMERLY (BANGLADESH) 5205.24.00, (INDIA) 5205.24.10 FORMALLY SET FORTH IN THIS DOCUMENTATION CLAUSE NO 02 AND INCORPORATING THESE UPDATED CLASSIFICATIONS AS MANIFESTED HEREIN PER INSTRUCTION AMENDMENT DATE 2026-07-02 WITH ALL EXISTING MANDATED ITEMS REMAINING PRESERVED AND IN FORCE UNALTERED EXCEPT FOR REVISED HS CODES SPECIFIED IN MODIFICATION DETAILS RECORDED IN OFFICIAL MT799 COMMONS COMMUNICATION DATED JULY 02 2026 ARCHIVE REGISTER ENTRY STATUS CODES ASSIGNED IN TRANSIT PIPELINE MANAGEMENT PROCESS CONTEXT REVISED FORM FOR THIS CLAUSE READS MANUALLY SIGNED INVOICES';
+  const bad = { ...amd, patchedClauses: amd.patchedClauses.map((c: any) => ({ ...c, verbatimText: RUN_ON })) };
+  const good = build('0204');
+  const lc = j('lc');
+  const d = generateFinalDocumentSet(exportDataFromPreShipment(j('pre'), lc, j('contract')), lc, [bad], undefined, j('ship'));
+  const desc = d.commercialInvoice.lineItems.map(l => l.description).join('\n');
+  lacks('0204 bad amendment: no invented run-on', desc, 'TRANSIT PIPELINE');
+  lacks('0204 bad amendment: no FORMERLY codes', desc, 'FORMERLY');
+  has('0204 bad amendment: inserted H.S. codes kept', desc, 'BANGLADESH HS CODE:5205.23.00 AND INDIA HS CODE: 5205.23.10');
+  eq('0204 bad amendment: same description as a good reading', desc, good.commercialInvoice.lineItems.map(l => l.description).join('\n'));
+}
+
 // ---------------- LOL/0321 Bangladesh: 5 amendments, one replacing 46A with /REPALL/ in the narrative
 {
   const d = build('0321');

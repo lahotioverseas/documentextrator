@@ -267,7 +267,9 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
         const resText = await res.text();
         json = JSON.parse(resText);
       } catch (parseErr) {
-        throw new Error(`Server returned invalid response (${res.status} ${res.statusText}). Please retry uploading the amendment.`);
+        throw new Error(res.status >= 500
+          ? `The server had an error (${res.status}). If this keeps happening, restart the app server.`
+          : `The server sent an unreadable reply (${res.status} ${res.statusText}).`);
       }
 
       if (!res.ok || !json.success || !json.data) {
@@ -1104,7 +1106,7 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
                 {amdError && (
                   <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span><strong>Could not read the amendment.</strong> {amdError} Please try again.</span>
+                    <span><strong>Could not read the amendment.</strong> {amdError}{/\b(?:retry|try again|restart)\b/i.test(amdError) ? '' : ' Please try again.'}</span>
                   </div>
                 )}
                 <label className="cursor-pointer w-full p-4 border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-xl bg-purple-50/50 flex flex-col items-center justify-center gap-1.5 text-purple-900 transition-colors">
