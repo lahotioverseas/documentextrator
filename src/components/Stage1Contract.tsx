@@ -30,18 +30,27 @@ interface Stage1ContractProps {
   onSaveContract: (data: SaleContractData, docMetadata?: { name: string; size: string; pageCount: number }) => void;
   onProceedToStage2: () => void;
   onLoadPreset: (preset: 'weber' | 'sanjana') => void;
+  /** More sale contracts shipped under the same LC (LOL/0481). */
+  additionalContracts?: SaleContractData[];
+  onAddContract?: (data: SaleContractData, docMetadata?: { name: string; size: string; pageCount: number }) => void;
+  onUpdateAdditionalContract?: (index: number, data: SaleContractData) => void;
+  onRemoveContract?: (index: number) => void;
 }
 
 export const Stage1Contract: React.FC<Stage1ContractProps> = ({
   contractData,
   onSaveContract,
   onProceedToStage2,
-  onLoadPreset
+  onLoadPreset,
+  additionalContracts = [],
+  onAddContract,
+  onUpdateAdditionalContract,
+  onRemoveContract
 }) => {
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lastUploaded, setLastUploaded] = useState<{ file: File; type: 'sales' | 'purchase' } | null>(null);
+  const [lastUploaded, setLastUploaded] = useState<{ file: File; type: 'sales' | 'purchase'; additional?: boolean } | null>(null);
   const [manualEntryFlags, setManualEntryFlags] = useState<Array<{ field: string; label: string; reason: string }>>([]);
   const [documentMismatch, setDocumentMismatch] = useState<{ expected: 'sales' | 'purchase'; detected: 'sales' | 'purchase' } | null>(null);
 
@@ -70,11 +79,13 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
     }
   }, [contractData]);
 
-  const processFile = async (file: File, expectedType: 'sales' | 'purchase') => {
+  const processFile = async (file: File, expectedType: 'sales' | 'purchase', additional = false) => {
     setIsExtracting(true);
     setErrorMessage(null);
-    setManualEntryFlags([]);
-    setDocumentMismatch(null);
+    if (!additional) {
+      setManualEntryFlags([]);
+      setDocumentMismatch(null);
+    }
     setExtractProgress('Converting PDF pages to multimodal vision inputs...');
 
     try {
@@ -112,6 +123,17 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
 
       if (!sanitized.documentType) {
         sanitized.documentType = expectedType;
+      }
+
+      // A second contract of the same shipment: its products are added, the main contract stays on screen
+      if (additional && onAddContract) {
+        onAddContract(sanitized, {
+          name: file.name,
+          size: `${(file.size / 1024).toFixed(1)} KB`,
+          pageCount: pages.length || 1
+        });
+        setExtractProgress('');
+        return;
       }
 
       // Check for document type mismatch (e.g. uploaded in sales slot but identified as purchase, or vice-versa)
@@ -163,15 +185,31 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, expectedType: 'sales' | 'purchase') => {
-    const file = e.target.files?.[0];
+    const [file, ...more] = Array.from(e.target.files || []);
+    e.target.value = '';
     if (!file) return;
     setLastUploaded({ file, type: expectedType });
     await processFile(file, expectedType);
+    // Two sale contracts picked together: the first is the main one, the others add their products
+    for (const next of more) {
+      setLastUploaded({ file: next, type: expectedType, additional: true });
+      await processFile(next, expectedType, true);
+    }
+  };
+
+  // Several files can be picked at once; each is read in turn
+  const handleAdditionalUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    for (const file of files) {
+      setLastUploaded({ file, type: 'sales', additional: true });
+      await processFile(file, 'sales', true);
+    }
   };
 
   const handleRetry = () => {
     if (lastUploaded) {
-      processFile(lastUploaded.file, lastUploaded.type);
+      processFile(lastUploaded.file, lastUploaded.type, lastUploaded.additional);
     }
   };
 
@@ -355,6 +393,7 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
                   id="sales-contract-upload-big"
                   type="file"
                   accept=".pdf,image/*"
+                  multiple
                   onChange={(e) => handleFileUpload(e, 'sales')}
                   className="hidden"
                 />
@@ -375,6 +414,10 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
                 />
               </label>
             </div>
+            <p className="text-[11px] text-slate-500 max-w-md">
+              Two or more sale contracts under one LC? Select them together (hold Ctrl and click each file). The first
+              one becomes the main contract, and the others are added to it. You can also add more later.
+            </p>
           </div>
         )}
 
@@ -471,6 +514,115 @@ export const Stage1Contract: React.FC<Stage1ContractProps> = ({
                 </span>
               </div>
             </div>
+
+            {/* Sale contracts in this shipment: the main one above plus any added (two products, LOL/0481) */}
+            {onAddContract && (() => {
+              const all = [formData, ...additionalContracts];
+              const currency = formData.orderCurrency || 'USD';
+              const valueOf = (c: SaleContractData) => Number(c.totalValue) || (c.items || []).reduce((a, it) => a + (Number(it.netValue) || 0), 0);
+              const total = all.reduce((a, c) => a + valueOf(c), 0);
+              const norm = (s?: string | null) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+              const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              return (
+                <div className="p-4 bg-indigo-50/40 rounded-xl border border-indigo-200 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-2">
+                    <div className="flex items-center gap-2 font-semibold text-xs text-slate-800">
+                      <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                      Sale contracts in this shipment ({all.length})
+                    </div>
+                    <label
+                      htmlFor="additional-contract-upload"
+                      className={`cursor-pointer px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${isExtracting ? 'bg-slate-200 text-slate-500 pointer-events-none' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add another sale contract
+                      <input
+                        id="additional-contract-upload"
+                        type="file"
+                        accept=".pdf,image/*"
+                        multiple
+                        disabled={isExtracting}
+                        onChange={handleAdditionalUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    When one LC covers products from two or more sale contracts, add each contract here. Every product is
+                    shown on all final documents, and the LC is checked against the combined value.
+                  </p>
+
+                  <div className="space-y-2">
+                    {all.map((c, idx) => {
+                      const extra = idx > 0;
+                      const otherBuyer = extra && norm(c.buyer?.name) && norm(formData.buyer?.name) && norm(c.buyer?.name) !== norm(formData.buyer?.name);
+                      const otherCurrency = extra && c.orderCurrency && formData.orderCurrency && c.orderCurrency !== formData.orderCurrency;
+                      return (
+                        <div key={idx} className="p-3 bg-white rounded-lg border border-slate-200 text-xs space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                {extra ? `CONTRACT ${idx + 1}` : 'MAIN'}
+                              </span>
+                              {extra ? (
+                                <input
+                                  type="text"
+                                  value={c.contractNo || ''}
+                                  onChange={(e) => onUpdateAdditionalContract?.(idx - 1, { ...c, contractNo: e.target.value })}
+                                  className="px-2 py-0.5 border border-slate-300 rounded font-mono font-bold text-blue-900 w-40"
+                                />
+                              ) : (
+                                <span className="font-mono font-bold text-blue-900">{c.contractNo}</span>
+                              )}
+                              <span className="text-slate-500">Dated {c.contractDate || '—'}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-800">{c.orderCurrency || currency} {fmt(valueOf(c))}</span>
+                              {extra && onRemoveContract && (
+                                <button
+                                  onClick={() => onRemoveContract(idx - 1)}
+                                  title="Remove this contract"
+                                  className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <ul className="space-y-1">
+                            {(c.items || []).map((it, i) => (
+                              <li key={i} className="flex items-start justify-between gap-3 text-slate-700">
+                                <span className="whitespace-pre-line">{it.description}</span>
+                                <span className="shrink-0 font-mono text-slate-600">
+                                  {Number(it.quantity || 0).toLocaleString('en-US')} {it.uom} × {it.unitPrice}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                          {(otherBuyer || otherCurrency) && (
+                            <div className="flex items-start gap-1.5 text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span>
+                                {otherBuyer && <>Buyer differs from the main contract ({c.buyer?.name}). </>}
+                                {otherCurrency && <>Currency {c.orderCurrency} differs from {formData.orderCurrency}. </>}
+                                Check this contract belongs to the same LC.
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {all.length > 1 && (
+                    <div className="flex justify-between items-center pt-1 text-xs font-bold text-slate-800">
+                      <span>Combined value ({all.length} contracts)</span>
+                      <span>{currency} {fmt(total)}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Section 1: Parties & Order Headers */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

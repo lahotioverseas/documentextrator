@@ -1,0 +1,21 @@
+{
+  "amendmentNo": "01",
+  "amendmentDate": "260923",
+  "narrative": "EVERYTHING ELSE REMAINS THE SAME",
+  "changes": [
+    {
+      "field": "31D",
+      "oldValue": "261020",
+      "newValue": "261130INDIA",
+      "impact": "LC expiry date extended to November 30, 2026 in India"
+    },
+    {
+      "field": "44C",
+      "oldValue": "260930",
+      "newValue": "261110",
+      "impact": "Latest date of shipment extended to November 10, 2026"
+    }
+  ],
+  "id": "AMD-1",
+  "appliedAt": "2026-12-22T05:48:00.858Z"
+}

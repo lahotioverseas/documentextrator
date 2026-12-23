@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FinalDocumentSet,
   ComplianceChecklist,
   LCDetails,
   ExportData,
-  BankProfile
+  BankProfile,
+  LCAmendment,
+  ShipmentTransportDetails
 } from '../types';
+import { reviewFinalDocuments } from '../lib/reviewChecks';
+import { NeedsCheckingPanel } from './NeedsCheckingPanel';
 import { sampleBankProfiles } from '../data/samplePresets';
 import lahotiOverseasLogo from '../image/logo';
 import CopyLabelPicker from './CopyLabelPicker';
@@ -72,6 +76,8 @@ interface Stage5FinalDocumentsProps {
   compliance: ComplianceChecklist;
   lcDetails: LCDetails;
   exportData?: ExportData;
+  amendments?: LCAmendment[];
+  shipment?: ShipmentTransportDetails | null;
   onUpdateFinalDocs: (docs: FinalDocumentSet) => void;
   onBackToStage4: () => void;
   onBackToStage3?: () => void;
@@ -82,6 +88,8 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
   compliance,
   lcDetails,
   exportData,
+  amendments,
+  shipment,
   onUpdateFinalDocs,
   onBackToStage4,
   onBackToStage3
@@ -91,6 +99,15 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
   >('invoice');
 
   const [docs, setDocs] = useState<FinalDocumentSet>(finalDocuments);
+  // "Needs checking": recomputed from the documents as they are edited
+  const reviewItems = useMemo(() => {
+    try {
+      return reviewFinalDocuments(docs, lcDetails, amendments || [], exportData, shipment);
+    } catch (e) {
+      console.warn('Needs checking could not run:', e);
+      return [];
+    }
+  }, [docs, lcDetails, amendments, exportData, shipment]);
   const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
   const [isExportingDoc, setIsExportingDoc] = useState<boolean>(false);
 
@@ -343,6 +360,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
 
   return (
     <div className="space-y-6">
+      <NeedsCheckingPanel items={reviewItems} onOpen={doc => setActiveDocTab(doc)} />
       {/* Main Document Viewer Container */}
       <div className="bg-white rounded-xl shadow-xs border border-slate-200 p-6 space-y-6">
         {/* Document Tabs */}
@@ -2292,6 +2310,8 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                           />
                         </div>
                       )}
+                      {/* The footer prints "L/C NO. ... DATE ..." under the invoice no.; it is not shown here a second time */}
+                      {!(cert.lcNumber && (cert.footnoteDetails || '').includes(cert.lcNumber)) && (
                       <div className="flex items-center gap-1 flex-wrap">
                         <span className="underline">L/C NO.</span>
                         <InlineEditable
@@ -2308,6 +2328,7 @@ export const Stage5FinalDocuments: React.FC<Stage5FinalDocumentsProps> = ({
                           className="font-mono font-bold underline"
                         />
                       </div>
+                      )}
                     </div>
 
                     {/* Goods Narration if present */}

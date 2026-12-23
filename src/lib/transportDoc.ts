@@ -6,8 +6,12 @@ const clean = (v: unknown) => (typeof v === 'string' ? v.trim() : v == null ? ''
 /** Normalise "19.11.2026", "19-11-2026" or "19 NOV 2026" to DD/MM/YYYY; anything else is kept as printed. */
 export function toDDMMYYYY(raw: string): string {
   const s = clean(raw);
-  let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-  if (m) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
+  let m = s.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/) || s.match(/^(\d{1,2})\s+(\d{1,2})\s+(\d{4})$/)
+    // typed without separators: "02122026" / "021226" (day first, as Lahoti writes dates)
+    || s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
+  m = s.match(/^(\d{2})(\d{2})(\d{2})$/);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12) return `${m[1]}/${m[2]}/20${m[3]}`;
   m = s.match(/^(\d{1,2})[\s.-]*([A-Za-z]{3})[A-Za-z]*[\s.,-]*(\d{4})$/);
   if (m) {
     const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'].indexOf(m[2].toUpperCase());

@@ -1,0 +1,84 @@
+{
+  "documentType": "sales",
+  "contractNo": "S/0089/26-27",
+  "contractDate": "19-06-2026",
+  "exporter": {
+    "name": "LAHOTI OVERSEAS LTD.",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL,\nMUMBAI. MAHARASHTRA - 400034. INDIA.",
+    "tel": "91-22-40500100",
+    "fax": "91-22-40500150",
+    "email": "ujwal@lahotioverseas.com",
+    "web": "www.lahotioverseas.com",
+    "cin": null,
+    "rexNo": null
+  },
+  "buyer": {
+    "name": "LIBERTY KNITWEAR LTD.",
+    "address": "G-88/1, CHANDRA, PALLI BIDDYUT,\nKALIAKOIR, GAZIPUR, BANGLADESH.",
+    "country": "BANGLADESH",
+    "contactPerson": null
+  },
+  "orderCurrency": "USD",
+  "shipmentValidity": "JULY / AUGUST / 10TH SEPTEMBE",
+  "refCorrespondence": "EMAIL DT. 19-06-2026 - \nAVINASH",
+  "items": [
+    {
+      "itemNo": 1,
+      "description": "NE 30/1 CARDED\n100% COTTON CARDED YARN FOR KNITTING.",
+      "specification": null,
+      "composition": "100% COTTON",
+      "yarnDetails": "NE 30/1 CARDED",
+      "quantity": 213192,
+      "uom": "KG",
+      "unitPrice": 2.9,
+      "netValue": 618256.8
+    }
+  ],
+  "totalValue": 618256.8,
+  "totalValueWords": "US DOLLAR SIX HUNDRED EIGHTEEN THOUSAND TWO HUNDRED FIFTY SIX AND EIGHTY CENTS ONLY",
+  "tolerance": "10%(+/-) ALLOWED",
+  "fclCount": "213,192 KG ( 10 FCL X 40 HQ Ft. )",
+  "insurance": "INSURANCE TO SELLER'S ACCOUNT",
+  "paymentTerms": "BY IRREVOCABLE, UNRESTRICTED, LC 120 DAYS FROM BL DATE",
+  "deliveryTerms": "JULY / AUGUST / 10TH SEPTEMBER 2026",
+  "portOfLoading": "ANY INDIAN PORT",
+  "portOfDelivery": "CNF CHITTAGONG,BANGLADESH",
+  "shipmentMode": "SEA",
+  "packingType": "PACKING IN CARTON",
+  "transhipment": "ALLOWED",
+  "partialShipment": "ALLOWED",
+  "bankDetails": {
+    "payTo": "DBS BANK INDIA LTD",
+    "swift": "DBSSINBB",
+    "bankAddress": "GROUND FLOOR, EXPRESS TOWERS, NARIMAN POINT, MUMBAI - 400021, INDIA",
+    "beneficiary": "LAHOTI OVERSEAS LIMITED",
+    "beneficiaryAccNo": "811210000268",
+    "intermediaryBank": "JPMORGAN CHASE BANK N.A.",
+    "intermediarySwift": "CHASUS33",
+    "intermediaryAccNo": null,
+    "abaNo": null
+  },
+  "documentRequirements": [
+    "- 21 days for negotiation from BL date",
+    "- LC should be available with any bank in India",
+    "- Third party documents are acceptable",
+    "- All bank charges outside India, LC Amendment charges & Reimbursement charges will be to Buyer's account"
+  ],
+  "termsAndConditions": [
+    "1. Applicable Law: This Sales Order is subject to English Law & Practices and general terms and conditions of \nLAHOTI OVERSEAS LTD.",
+    "2. Ownership: The title/ Ownership of the invoiced goods shall remain with us until the invoice is paid in full.",
+    "3. Warranties: There are no warranties that extend beyond the description of goods mentioned herein.",
+    "4. Responsibility: Our responsibility for safe delivery of goods ceases when we obtain Bill of lading/carriers,receipt as the case may\nbe.",
+    "5. Delays: We are not responsible for any delays caused due to strikes, riots, accidents, delays by carriers and other acts of\ngod/occurrences that are beyond our control.",
+    "6. Return of Goods: Goods shall not be taken back or allowances made after the same undergoes any further process/processes. No \nclaim will be considered after the goods are used beyond 5% of the quantity supplied of any lot in question.",
+    "7. Claims: No claims admitted unless made in writing within 7 days upon receipt with definitive proof.",
+    "8. Contract Acceptance: The Sales Order is deemed to have been accepted unless notified otherwise in writing within 3 days from \ndate of issue.",
+    "9. Mutual Understanding: All claims and disputes shall be resolved amicably by mutual understanding failing which it shall be subject \nto the Arbitration administrated by the Singapore international arbitration center (“SIAC”) in accordance with the arbitration rules of the \nSingapore international arbitration center (“SIAC Rules”) for the being in force, which rules are deemed to be incorporated by reference \nin this clause. Arbitration administrated by the Singapore international arbitration center (“SIAC”) in accordance with the arbitration rules \nof the Singapore international arbitration center (“SIAC Rules”) for the being in force, which rules are deemed to be incorporated by \nreference in this clause.",
+    "10. Import Licence: It is buyer's responsibility to obtain a valid import licence, if applicable. Seller has the right to request a copy of the\nimport licence from buyer.",
+    "11. Destination charges: All charges incurred at the port of destination such as customs duties, clearing charges, anti-dumping \nduties, other import related costs are entirely to buyer's account.",
+    "12. Force Majeure: The Seller shall not liable for any loss for failure or delay in peforming its obligation under Force Majeure situations, \nand may at its sole discretion, extend the time of delivery or performing its obligations hereunder or terminate unconditionally and \nwithout liability for the unfulfilled portion of this contract to the extent so affected or prevented.",
+    "13. As a matter of our credit control policy, in an event of payment overdue by Buyer at any point in time, the Seller reserves the sole \nright to hold or cancel shipment(s) under this or all pending Sales Order Confirmation, without any obligation to serve prior notice to \nBuyer. Any subsequent release of shipments to the Buyer upon full payment of overdue invoice(s) shall be solely at the discretion of the \nSeller.",
+    "14. We,LAHOTI OVERSEAS LTD.never send email regarding change in Banking Details. Fraudulent emails are in circulation advising \nchange in Bank Details and request money transfer to new bank account. Should you receive any such emails, please DO NOT ACT on \nsuch emails and plesse do get in touch with us over phone immediately. LAHOTI OVERSEAS LTD.shall not be responsible for any money \ntransferred to accounts other than our existing regular banking accounts.",
+    "Interest @ 18%p.a shall be applicable for invoices paid/unpaid beyond due date"
+  ]
+}

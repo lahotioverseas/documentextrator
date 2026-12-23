@@ -42,6 +42,7 @@ import {
   shippedLcItems
 } from '../lib/documentGenerators';
 import { saveLedgerLC } from '../lib/lcLedger';
+import { effectiveContract } from '../lib/contracts';
 
 const LOCAL_STORAGE_KEY = 'export_lahoti_workflow_state_v2';
 const STATE_VERSION = 4;
@@ -131,6 +132,7 @@ export function App() {
     setWorkflow(prev => ({
       ...prev,
       contractData: data,
+      additionalContracts: docMetadata ? [] : prev.additionalContracts,
       exportDraftData: docMetadata ? null : prev.exportDraftData,
       preShipmentData: docMetadata ? null : prev.preShipmentData,
       shipmentDetails: docMetadata ? null : prev.shipmentDetails,
@@ -143,6 +145,47 @@ export function App() {
       sourceDocuments: updatedDocs
     }));
   };
+
+  // Another sale contract shipped under the same LC (LOL/0481): its products join the main contract's
+  const updateAdditionalContracts = (
+    change: (list: SaleContractData[]) => SaleContractData[],
+    docs: (list: SourceDocument[]) => SourceDocument[] = d => d
+  ) => {
+    setWorkflow(prev => {
+      const additionalContracts = change(prev.additionalContracts || []);
+      const merged = effectiveContract({ contractData: prev.contractData, additionalContracts });
+      const draft = prev.preShipmentData
+        ? exportDataFromPreShipment(prev.preShipmentData, prev.lcDetails, merged)
+        : prev.exportDraftData;
+      return {
+        ...prev,
+        additionalContracts,
+        sourceDocuments: docs(prev.sourceDocuments),
+        ...rebuildDocs(prev, { exportDraftData: draft })
+      };
+    });
+  };
+
+  const handleAddContract = (
+    data: SaleContractData,
+    docMetadata?: { name: string; size: string; pageCount: number }
+  ) => {
+    const newDoc: SourceDocument | null = docMetadata ? {
+      id: `doc-contract-${Date.now()}`,
+      name: docMetadata.name,
+      type: 'contract',
+      uploadedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      size: docMetadata.size,
+      pageCount: docMetadata.pageCount
+    } : null;
+    updateAdditionalContracts(list => [...list, data], d => (newDoc ? [...d, newDoc] : d));
+  };
+
+  const handleUpdateAdditionalContract = (index: number, data: SaleContractData) =>
+    updateAdditionalContracts(list => list.map((c, i) => (i === index ? data : c)));
+
+  const handleRemoveContract = (index: number) =>
+    updateAdditionalContracts(list => list.filter((_, i) => i !== index));
 
   const handleProceedToStage2 = () => {
     if (!workflow.contractData) return;
@@ -208,7 +251,7 @@ export function App() {
       }
       // Re-derive the draft so the LC rate / ports flow into it
       const draft = prev.preShipmentData
-        ? exportDataFromPreShipment(prev.preShipmentData, lc, prev.contractData)
+        ? exportDataFromPreShipment(prev.preShipmentData, lc, effectiveContract(prev))
         : prev.exportDraftData;
       return {
         ...prev,
@@ -217,7 +260,7 @@ export function App() {
       };
     });
     // Register / refresh the LC in the ledger (keeps earlier shipments)
-    saveLedgerLC(lc, workflow.contractData)
+    saveLedgerLC(lc, effectiveContract(workflow))
       .then(entry => setLedgerEntry(entry))
       .catch(err => console.warn('LC ledger save failed:', err));
   };
@@ -256,7 +299,7 @@ export function App() {
             if (!isNaN(amt) && amt > 0) lc = { ...lc!, amount: amt };
           }
         });
-        saveLedgerLC(lc, prev.contractData).then(setLedgerEntry).catch(err => console.warn('LC ledger save failed:', err));
+        saveLedgerLC(lc, effectiveContract(prev)).then(setLedgerEntry).catch(err => console.warn('LC ledger save failed:', err));
       }
       const newDoc: SourceDocument = {
         id: `doc-amd-${Date.now()}`,
@@ -280,7 +323,7 @@ export function App() {
     docMetadata?: { name: string; size: string; pageCount: number }
   ) => {
     setWorkflow(prev => {
-      const draft = exportDataFromPreShipment(pre, prev.lcDetails, prev.contractData);
+      const draft = exportDataFromPreShipment(pre, prev.lcDetails, effectiveContract(prev));
       const newDoc: SourceDocument | null = docMetadata ? {
         id: `doc-pre-${Date.now()}`,
         name: docMetadata.name,
@@ -500,6 +543,10 @@ export function App() {
           {workflow.currentStage === 1 && (
             <Stage1Contract
               contractData={workflow.contractData}
+              additionalContracts={workflow.additionalContracts || []}
+              onAddContract={handleAddContract}
+              onUpdateAdditionalContract={handleUpdateAdditionalContract}
+              onRemoveContract={handleRemoveContract}
               onSaveContract={handleSaveContract}
               onProceedToStage2={handleProceedToStage2}
               onLoadPreset={handleLoadPreset}
@@ -518,7 +565,7 @@ export function App() {
 
           {workflow.currentStage === 2 && (
             <Stage3LCIntelligence
-              contractData={workflow.contractData}
+              contractData={effectiveContract(workflow)}
               exportDraftData={workflow.exportDraftData}
               lcDetails={workflow.lcDetails}
               discrepancies={workflow.discrepancies}
@@ -570,6 +617,9 @@ export function App() {
               finalDocuments={workflow.finalDocuments}
               compliance={workflow.complianceChecklist}
               lcDetails={workflow.lcDetails}
+              exportData={workflow.exportDraftData || undefined}
+              amendments={workflow.amendments || []}
+              shipment={workflow.shipmentDetails || null}
               onUpdateFinalDocs={handleUpdateFinalDocs}
               onBackToStage4={() => setWorkflow(prev => ({ ...prev, currentStage: 4 }))}
             />

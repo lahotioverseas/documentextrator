@@ -105,7 +105,7 @@ eq('tenor                <- 42C', inv.paymentTenorLine, 'AT 120 DAYS FROM THE DA
 truthy('marks: 47A.7 country of origin on each package', /^NE 30\/1 KH\nPHYSICAL BCI\nCOUNTRY OF ORIGIN: INDIA\n/.test(inv.lineItems[0].marksAndNos), inv.lineItems[0].marksAndNos);
 
 eq('BOE header           <- 46A.1 / 47A.2 LC no. and date + refs', boe.headerText,
-  `DRAWN UNDER DOCUMENTARY CREDIT NO : 134626060029 DATE 260312\n${REFS.split('\n').join(' ')}\nCOUNTRY OF ORIGIN: INDIA`);
+  `DRAWN UNDER DOCUMENTARY CREDIT NO : 134626060029 DATE 260312\n${REFS.split('\n').join(' ').replace('LETTER OF CREDIT NUMBER 134626060029 DATE 260312 ', '')}\nCOUNTRY OF ORIGIN: INDIA`);
 eq('BOE drawee           <- 42A', boe.drawee, 'SEBDBDDHKRN\nSOUTHEAST BANK PLC.\nKARWAN BAZAR BRANCH\nDHAKA BD');
 eq('BOE tenor            <- 42C', boe.tenor, 'AT 120 DAYS FROM THE DATE OF BILL OF LADING');
 truthy('COO goods            <- packages + NE 30/1 only', coo.goodsDescription.startsWith('426 CARTONS, NE 30/1, 100% PHYSICAL BCI COTTON'), coo.goodsDescription.slice(0, 80));

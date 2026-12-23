@@ -194,7 +194,8 @@ exactLines('invoice description, exact lines', inv.lineItems[0].description, [
 ]);
 
 // Bill of exchange (boe.pdf)
-eq('boe.headerText', boe.headerText, `DRAWN UNDER DOCUMENTARY CREDIT NO : 033026020021 DATE 260416\n${LC_REF_ONE_LINE}\nCOUNTRY OF ORIGIN: INDIA`);
+// The draft line names the credit, so the LC reference's own "LETTER OF CREDIT NUMBER ... DATE ..." is not repeated
+eq('boe.headerText', boe.headerText, `DRAWN UNDER DOCUMENTARY CREDIT NO : 033026020021 DATE 260416\n${LC_REF_ONE_LINE.replace('LETTER OF CREDIT NUMBER 033026020021 DATE 260416 ', '')}\nCOUNTRY OF ORIGIN: INDIA`);
 eq('boe.no', boe.invoiceNo, 'LOL/0138/26-27');
 eq('boe.date (= LR date)', boe.date, '20-06-2026');
 eq('boe.amount', boe.amount, 21422.68);

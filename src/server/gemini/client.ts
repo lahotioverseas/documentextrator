@@ -53,8 +53,25 @@ export function keyStatuses() {
   const now = Date.now();
   return getConfiguredApiKeys().map(k => ({
     label: k.label,
-    isActive: (keyCooldownMap.get(k.key) || 0) <= now
+    isActive: (keyCooldownMap.get(k.keyId) || 0) <= now
   }));
+}
+
+/**
+ * The key itself cannot be used: prepaid credit used up / billing off (402), key invalid or revoked. Retrying it in
+ * 20 s, on every model, made each upload wait for four failed calls (each re-sending the whole PDF) before the next
+ * key was tried. Such a key is set aside for an hour.
+ */
+export function isDeadKeyError(errMsg: string): boolean {
+  const lower = errMsg.toLowerCase();
+  return (
+    /"code"\s*:\s*402\b/.test(errMsg) ||
+    lower.includes('prepayment credits') ||
+    lower.includes('credits are depleted') ||
+    lower.includes('api key not valid') ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key expired')
+  );
 }
 
 export function isKeyExhaustionError(errMsg: string): boolean {
@@ -98,7 +115,7 @@ function wait(ms: number) {
 
 // A normal LC extraction takes ~30 s. An attempt that runs past this is a stuck / overloaded model:
 // move on to the next model instead of waiting, and stop before the route's 300 s limit.
-const ATTEMPT_TIMEOUT_MS = 120_000;
+const ATTEMPT_TIMEOUT_MS = 75_000;
 const TOTAL_BUDGET_MS = 270_000;
 
 function isTimeoutError(err: any): boolean {
@@ -126,9 +143,13 @@ export async function callGeminiWithFallback(requestPayload: any, options: { mod
 
   let lastError: any = null;
 
+  // keys set aside (no credit / invalid) are skipped while another key is still usable
+  const anyActive = availableKeys.some(k => (keyCooldownMap.get(k.keyId) || 0) <= now);
   for (let kIdx = 0; kIdx < availableKeys.length; kIdx++) {
     const keyInfo = availableKeys[kIdx];
+    if (anyActive && (keyCooldownMap.get(keyInfo.keyId) || 0) > Date.now()) continue;
     const ai = getGeminiClientForKey(keyInfo.key);
+    let keyDead = false;
 
     for (const model of options.models || CANDIDATE_MODELS) {
       const modelKeyId = `${keyInfo.keyId}_${model}`;
@@ -175,6 +196,14 @@ export async function callGeminiWithFallback(requestPayload: any, options: { mod
           console.warn(`[Gemini API] Key "${keyInfo.label}" using ${model} (attempt ${attempt}) failed: ${errMsg}`);
           lastError = err;
 
+          // The key itself is unusable (no credit, invalid): skip it for an hour and go straight to the next key
+          if (isDeadKeyError(errMsg)) {
+            console.warn(`[Gemini API] Key "${keyInfo.label}" has no credit or is invalid. Skipping it for 1 hour.`);
+            keyCooldownMap.set(keyInfo.keyId, Date.now() + 3600_000);
+            keyDead = true;
+            break;
+          }
+
           // Stuck / very slow model: rest it for a minute and try the next model
           if (isTimeoutError(err)) {
             modelCooldownMap.set(modelKeyId, Date.now() + 60_000);
@@ -206,6 +235,7 @@ export async function callGeminiWithFallback(requestPayload: any, options: { mod
           }
         }
       }
+      if (keyDead) break;
     }
   }
 

@@ -22,6 +22,7 @@ import {
   ArrowRight,
   ArrowLeft,
   RefreshCw,
+  AlertCircle,
   Building,
   Building2,
   Calendar,
@@ -66,6 +67,15 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processStatus, setProcessStatus] = useState<string>('');
+  // Amendment upload progress, shown inside the upload box (the page behind it is covered)
+  const [amdBusy, setAmdBusy] = useState<{ file: string; step: 1 | 2 | 3; startedAt: number } | null>(null);
+  const [amdError, setAmdError] = useState<string | null>(null);
+  const [amdElapsed, setAmdElapsed] = useState(0);
+  useEffect(() => {
+    if (!amdBusy) { setAmdElapsed(0); return; }
+    const timer = setInterval(() => setAmdElapsed(Math.floor((Date.now() - amdBusy.startedAt) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [amdBusy]);
   // Clause classification / reconciliation finish in the background after the LC is shown
   const [backgroundStatus, setBackgroundStatus] = useState<string>('');
   const lcRef = useRef(lcDetails);
@@ -229,14 +239,18 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
   // Upload MT707 Amendment
   const handleAmendmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !lcDetails) return;
 
     setIsProcessing(true);
     setErrorMessage(null);
+    setAmdError(null);
     setProcessStatus('Extracting SWIFT MT707 Amendment changes...');
+    setAmdBusy({ file: file.name, step: 1, startedAt: Date.now() });
 
     try {
       const { pages, extractedText } = await convertFileToVisionParts(file);
+      setAmdBusy(b => (b ? { ...b, step: 2 } : b));
 
       const res = await fetch('/api/extract-amendment', {
         method: 'POST',
@@ -259,6 +273,7 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
       if (!res.ok || !json.success || !json.data) {
         throw new Error(json.error || `Failed to extract amendment (${res.status})`);
       }
+      setAmdBusy(b => (b ? { ...b, step: 3 } : b));
 
       const amd: LCAmendment = {
         ...json.data,
@@ -273,8 +288,10 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
     } catch (err: any) {
       console.error('Amendment extraction error:', err);
       setErrorMessage(`Amendment error: ${err.message || 'Failed to extract amendment'}`);
+      setAmdError(err.message || 'Failed to read the amendment');
     } finally {
       setIsProcessing(false);
+      setAmdBusy(null);
     }
   };
 
@@ -1049,70 +1066,60 @@ export const Stage3LCIntelligence: React.FC<Stage3LCIntelligenceProps> = ({
             </div>
 
             <p className="text-xs text-slate-600">
-              Upload a scanned MT707 bank amendment PDF, or load the pre-configured MT707 sample to patch presentation days and extend expiry dates.
+              Upload the bank's MT707 amendment (PDF or scanned image). Its changes are shown for you to check before
+              they are applied to the LC.
             </p>
 
-            <div className="space-y-3 pt-2">
-              <label className="cursor-pointer w-full p-4 border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-xl bg-purple-50/50 flex flex-col items-center justify-center gap-1.5 text-purple-900 transition-colors">
-                <Upload className="w-6 h-6 text-purple-600" />
-                <span className="text-xs font-bold">Upload MT707 PDF / Image</span>
-                <span className="text-[10px] text-purple-700">Multimodal Gemini Vision Extraction</span>
-                <input
-                  type="file"
-                  accept=".pdf,image/*"
-                  onChange={handleAmendmentUpload}
-                  className="hidden"
-                />
-              </label>
-
-              <div className="text-center text-xs text-slate-400 font-medium">OR</div>
-
-              <button
-                onClick={() => {
-                  const sampleAmd: LCAmendment = {
-                    id: `AMD-${Date.now()}`,
-                    amendmentNo: '001',
-                    amendmentDate: '2026-03-25',
-                    narrative: 'SWIFT MT707 Amendment to Documentary Credit: Presentation period extended to 21 days; Expiry date extended to 15 May 2026.',
-                    changes: [
-                      {
-                        field: '31D (Expiry Date)',
-                        oldValue: '260425 (25 April 2026)',
-                        newValue: '260515 (15 May 2026)',
-                        impact: 'Extended expiry date by 20 calendar days in India'
-                      },
-                      {
-                        field: '48 (Period for Presentation)',
-                        oldValue: '15 Days after B/L date',
-                        newValue: '21 Days after B/L date',
-                        impact: 'Presentation period relaxed to standard 21 days from B/L issuing date'
-                      }
-                    ],
-                    patchedClauses: [
-                      {
-                        id: '46A.1',
-                        field: '46A',
-                        clauseNumber: 1,
-                        clauseMarker: '1.',
-                        verbatimText: "Signed commercial invoice in triplicate, including seller's declaration that the invoices and shipped goods are in accordance with sales contract S/0467/25-26 dd. 24.02.2026. (Amended)",
-                        plainEnglishSummary: "Provide 3 signed commercial invoices with exact seller's declaration citing sales contract S/0467/25-26 dated 24.02.2026.",
-                        type: 'bake_in_instruction',
-                        affectedDocuments: ['invoice'],
-                        targetField: 'invoice.declarationText'
-                      }
-                    ],
-                    appliedAt: new Date().toISOString()
-                  };
-                  setPendingAmendment(sampleAmd);
-                  setShowDiffModal(true);
-                  setShowAmendmentModal(false);
-                }}
-                className="w-full p-3 bg-white border border-purple-200 hover:bg-purple-50 text-purple-900 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-2xs"
-              >
-                <Sparkles className="w-4 h-4 text-purple-600" />
-                Load Sample MT707 Amendment #001 (Diff & Extend Expiry / Presentation)
-              </button>
-            </div>
+            {amdBusy ? (
+              <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/60 space-y-3" role="status" aria-live="polite">
+                <div className="flex items-center gap-3">
+                  <RefreshCw className="w-5 h-5 text-purple-600 animate-spin shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-purple-950">Reading the amendment… {amdElapsed}s</p>
+                    <p className="text-[11px] text-purple-800 truncate">{amdBusy.file}</p>
+                  </div>
+                </div>
+                <ol className="space-y-1.5 text-[11px]">
+                  {['Preparing the pages', 'Reading the changes with AI (usually 10–40 seconds)', 'Comparing with the LC'].map((label, i) => {
+                    const n = i + 1;
+                    const done = amdBusy.step > n;
+                    const now = amdBusy.step === n;
+                    return (
+                      <li key={label} className={`flex items-center gap-2 ${done ? 'text-emerald-700' : now ? 'text-purple-950 font-semibold' : 'text-slate-400'}`}>
+                        {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : now ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <span className="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block" />}
+                        {label}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div className="h-1.5 rounded-full bg-purple-100 overflow-hidden">
+                  <div className="h-full bg-purple-500 transition-all duration-700" style={{ width: `${Math.min(95, amdBusy.step === 1 ? 10 + amdElapsed * 4 : amdBusy.step === 2 ? 30 + amdElapsed * 1.5 : 95)}%` }} />
+                </div>
+                {amdElapsed >= 60 && (
+                  <p className="text-[11px] text-amber-800">Taking longer than usual: the AI service is busy. Please keep this window open.</p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3 pt-2">
+                {amdError && (
+                  <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span><strong>Could not read the amendment.</strong> {amdError} Please try again.</span>
+                  </div>
+                )}
+                <label className="cursor-pointer w-full p-4 border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-xl bg-purple-50/50 flex flex-col items-center justify-center gap-1.5 text-purple-900 transition-colors">
+                  <Upload className="w-6 h-6 text-purple-600" />
+                  <span className="text-xs font-bold">Upload MT707 PDF / Image</span>
+                  <span className="text-[10px] text-purple-700">The changes are read automatically</span>
+                  <input
+                    type="file"
+                    accept=".pdf,image/*"
+                    onChange={handleAmendmentUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
 
             <div className="flex justify-end pt-3 border-t border-slate-100">
               <button

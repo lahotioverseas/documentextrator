@@ -1,0 +1,686 @@
+{
+  "lcNumber": "304326060103",
+  "issueDate": "260705",
+  "advisingBankRef": "0393NXLC0101227",
+  "stepReference": "1002 260706ICICINBBA0175946437149",
+  "advisingBank": {
+    "name": "ICICI BANK LIMITED",
+    "branch": "LUDHIANA BRANCH",
+    "swift": "ICICINBB017",
+    "address": "LUDHIANA IN"
+  },
+  "issuingBank": {
+    "name": "JAMUNA BANK PLC.",
+    "swift": "JAMUBDDH043",
+    "city": "DHAKA",
+    "country": "BD"
+  },
+  "formOfCredit": "IRREVOCABLE",
+  "applicableRules": "UCP LATEST VERSION",
+  "expiryDate": "261020",
+  "expiryPlace": "INDIA",
+  "applicant": {
+    "name": "LIBERTY KNITWEAR LTD.",
+    "address": "G-88/1, CHANDRA, PALLI BIDDYUT, KALIAKOIR GAZIPUR,",
+    "country": "BANGLADESH",
+    "bin": "000862637-0204 (OLD) / 000862637-1406 (NEW)",
+    "tin": null,
+    "vat": null
+  },
+  "beneficiary": {
+    "name": "LAHOTI OVERSEAS LIMITED",
+    "address": "307, ARUN CHAMBERS, TARDEO ROAD, MUMBAI CENTRAL, MUMBAI, MAHARASHTRA-400034, INDIA."
+  },
+  "irnNumber": null,
+  "currency": "USD",
+  "amount": 2337695.4,
+  "tolerancePercentage": {
+    "positive": 5,
+    "negative": 5
+  },
+  "availableWith": "ANY BANK IN INDIA",
+  "availableBy": "BY NEGOTIATION",
+  "tenor": "120 DAYS FROM DATE OF BL",
+  "partialShipment": "ALLOWED",
+  "transhipment": "ALLOWED",
+  "portOfLoading": "ANY PORT IN INDIA",
+  "portOfDischarge": "CHATTOGRAM, BANGLADESH",
+  "placeOfReceipt": null,
+  "placeOfFinalDestination": null,
+  "latestShipmentDate": "260930",
+  "goodsDescriptionVerbatim": "YARN FOR EXPORT ORIENTED READY MADE GARMENTS INDUSTRY.\n\nNE 26/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.\nQUANTITY 112800.00 KG UNIT PRICE 3.00 AMNT USD338400.00\n\nNE 28/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.\nQUANTITY 112800.00 KG UNIT PRICE 3.05 AMNT USD344040.00\n\nNE 34/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.\nQUANTITY 225600.00 KG UNIT PRICE 3.25 AMNT USD733200.00\n\nNE 26/1 KH-100 PCT COTTON CARDED YARN FOR KNITTING.\nQUANTITY 106596.00 KG UNIT PRICE 2.85 AMNT USD303798.60\n\nNE 30/1 KH-100 PCT COTTON CARDED YARN FOR KNITTING.\nQUANTITY 213192.00 KG UNIT PRICE 2.90 AMNT USD618256.80\n\nORIGIN: INDIA\n\nDELIVERY TERMS:CFR CHATTOGRAM, BANGLADESH\nINCOTERMS 2020.\n\nALL DETAILS ARE AS PER BENEFICIARY'S PROFORMA INVOICE\nNO.: S/0085/26-27 DT. 19.06.2026,\nS/0086/26-27 DT. 19.06.2026,\nS/0087/26-27 DT. 19.06.2026,\nS/0088/26-27 DT. 19.06.2026,\nS/0089/26-27 DT. 19.06.2026.",
+  "contractReference": "S/0085/26-27",
+  "drawee": "JAMUNA BANK PLC., GULSHAN BRANCH, 116 GULSHAN AVENUE, GULSHAN-2, DHAKA-1212, BANGLADESH",
+  "goodsQuantity": 770988,
+  "goodsQuantityUom": "KG",
+  "unitPrice": null,
+  "freightTotal": null,
+  "goodsItems": [
+    {
+      "description": "NE 26/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.",
+      "quantity": 112800,
+      "uom": "KG",
+      "unitPrice": 3,
+      "amount": 338400,
+      "contractRef": "S/0085/26-27"
+    },
+    {
+      "description": "NE 28/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.",
+      "quantity": 112800,
+      "uom": "KG",
+      "unitPrice": 3.05,
+      "amount": 344040,
+      "contractRef": "S/0086/26-27"
+    },
+    {
+      "description": "NE 34/1 CCH-100 PCT COTTON COMBED COMPACT YARN FOR KNITTING.",
+      "quantity": 225600,
+      "uom": "KG",
+      "unitPrice": 3.25,
+      "amount": 733200,
+      "contractRef": "S/0087/26-27"
+    },
+    {
+      "description": "NE 26/1 KH-100 PCT COTTON CARDED YARN FOR KNITTING.",
+      "quantity": 106596,
+      "uom": "KG",
+      "unitPrice": 2.85,
+      "amount": 303798.6,
+      "contractRef": "S/0088/26-27"
+    },
+    {
+      "description": "NE 30/1 KH-100 PCT COTTON CARDED YARN FOR KNITTING.",
+      "quantity": 213192,
+      "uom": "KG",
+      "unitPrice": 2.9,
+      "amount": 618256.8,
+      "contractRef": "S/0089/26-27"
+    }
+  ],
+  "applicantBank": "JAMUNA BANK PLC., GULSHAN BRANCH, 116 GULSHAN AVENUE, GULSHAN-2, DHAKA-1212, BANGLADESH",
+  "notifyParties": [
+    "APPLICANT",
+    "JAMUNA BANK PLC"
+  ],
+  "periodForPresentationDays": 20,
+  "presentationPeriodDays": 20,
+  "confirmationInstructions": "WITHOUT",
+  "chargesNarrative": "ALL CHARGES OTHER THAN L/C OPENING CHARGES ARE ON ACCOUNT OF BENEFICIARY",
+  "instructionsToBank": "UPON RECEIPT OF ORIGINAL SHIPPING DOCUMENTS COMPLYING ALL THE TERMS AND CONDITIONS OF THE CREDIT, WE SHALL EFFECT PAYMENT AT MATURITY AS PER LC TERMS.",
+  "raw46AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "01.",
+      "verbatimText": "BENEFICIARY'S DRAFT IN DUPLICATE AT 120 DAYS FROM THE DATE OF BL DRAWN ON US AND MARKED ''DRAWN UNDER JAMUNA BANK PLC.'GULSHAN BRANCH,116 GULSHAN AVENUE ,GULSHAN-2, DHAKA-1212,BANGLADESH'' MENTIONING OUR L/C.NO.304326060103 DT: 05.07.2026."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "02.",
+      "verbatimText": "BENEFICIARY'S SIGNED COMMERCIAL INVOICE IN 06 (SIX) COPIES CERTIFYING IMPORT AGAINST THE EXPORT LC NO: LKWL/LPP/001/2026 DT: 30.04.2026 H.S.CODE NO: 5205.13.00, 5205.23.00, 5205.24.00 (IMPORTER), 5205.13.10 (EXPORTER) APPLICANT'S BIN NO: 000862637-0204 (OLD) / 000862637-1406 (NEW) IRC NO:BA-114628, JAMUNA BANK PLC BIN NO: 001901948-0109 (NEW) / 001901948-0101 (OLD) TELEPHONE NO: +8802222260350 MUST BE MENTIONED IN ALL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "03.",
+      "verbatimText": "CLEAN ORIGINAL BILL OF LADING CONSIGNED TO THE ORDER OF JAMUNA BANK PLC,GULSHAN BRANCH,116, GULSHAN AVENUE GULSHAN-2 DHAKA-1212,BANGLADESH, MARKING '' FREIGHT PREPAID'' AND MARKED NOTIFY APPLICANT AND US GIVING FULL NAME AND ADDRESS."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "04.",
+      "verbatimText": "INSURANCE COVERED BY OPENERS. ALL SHIPMENT UNDER THIS CREDIT MUST BE ADVISED BY THE BENEFICIARY WITHIN 07 (SEVEN) DAYS AFTER SHIPMENT DIRECTLY TO ASIA PACIFIC GENERAL INSURANCE PLC, HEAD OFFICE: HOMESTEAD GULSHAN LINK TOWER (6TH FLOOR),TA-99 GULSHAN-BADDA LINK ROAD, DHAKA-1212, BANGLADESH REFERRING COVER NOTE NUMBER APGIC/HO/MC-2177/06/2026 DT.29.06.2026 BY e-mail: appgic@bdcom.com AND A SEPARATE CERTIFICATETO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.COVER NOTE NUMBER MUST BE MENTIONED IN ALL SHIPPING DOCUMENTS."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "05.",
+      "verbatimText": "CERTIFICATE OF ORIGIN ISSUED BY CHAMBER OF COMMERCE/ GOVT. AUTHORITY OF THE EXPORTING COUNTRY/ISSUED BY BENEFICIARY CERTIFYING THAT THE GOODS ARE OF INDIA ORIGIN. EXPORT LC/CONTRACT NO. AND BACK TO BACK LC NO.304326060103 DATE.05.07.2026. MUST BE MENTIONED IN CERTIFICATE OF ORIGIN."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "06.",
+      "verbatimText": "SIGNED DETAILS PACKING LIST REQUIRED IN FOUR COPIES AND PACKING LIST MUST SHOW THE WEIGHT IN KG."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "07.",
+      "verbatimText": "FOB VALUE (GOODS VALUE) AND FREIGHT CHARGE MUST BE MENTIONED SEPARATELY IN COMMERCIAL INVOICE."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "08.",
+      "verbatimText": "INSPECTION CERTIFICATE ISSUED BY BENEFICIARY MUST ACCOMPANY ORIGINAL DOCUMENTS."
+    }
+  ],
+  "raw47AClauses": [
+    {
+      "clauseNumber": 1,
+      "clauseMarker": "01.",
+      "verbatimText": "DOCUMENTS EVIDENCING SHIPMENT MUST NOT BE DATED EARLIER THAN DATE OF OPENING OF THIS CREDIT."
+    },
+    {
+      "clauseNumber": 2,
+      "clauseMarker": "02.",
+      "verbatimText": "BENEFICIARY MUST SEND ONE SET OF NON-NEGOTIABLE DOCUMENTS DIRECTLY TO THE APPLICANT WITHIN 5 (FIVE) WORKING DAYS AFTER SHIPMENT THROUGH e-mail:zahir@mfgbd.NET AND COPY OF E-MAIL SHALL ACCOMPANY THE ORIGINAL DOCUMENTS AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 3,
+      "clauseMarker": "03.",
+      "verbatimText": "SHIPMENT MUST BE MADE IN A REGULAR CARRIER AND AND SHIPMENT BY FLAG CARRIER OF ISRAEL IS STRICTLY PROHIBITED AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 4,
+      "clauseMarker": "04.",
+      "verbatimText": "ALL DOCUMENTS SHALL BEAR OUR L/C NO. AND DATE."
+    },
+    {
+      "clauseNumber": 5,
+      "clauseMarker": "05.",
+      "verbatimText": "BLANK BACKED, SHORT FORM, CHARTERED PARTY OR STALE BILL OF LADING IS NOT ACCEPTABLE."
+    },
+    {
+      "clauseNumber": 6,
+      "clauseMarker": "06.",
+      "verbatimText": "FOURTEEN DAYS FREE TIME CONTAINER DETENTION IS THE PORT OF DESTINATION SHOULD BE MENTIONED ON THE ORIGINAL BILL OF LADING OR SEPARATE CERTIFICATE FROM SHIPPING LINE 14 DAYS FREE TIME ARE ACCEPTABLE OR SHIPPING LINE WEBSITE TRACKING OR SHIPPING LINE CONFIRMATION EMAIL."
+    },
+    {
+      "clauseNumber": 7,
+      "clauseMarker": "07.",
+      "verbatimText": "BENEFICIARY MUST CERTIFY ON THE INVOICES THAT THE QUALITY, QUANTITY, OTHER PARTICULARS AND UNIT PRICE OF THE MERCHANDISE SUPPLIED ARE STRICTLY IN CONFORMITY WITH THE ABOVE PROFORMA INVOICE."
+    },
+    {
+      "clauseNumber": 8,
+      "clauseMarker": "08.",
+      "verbatimText": "PACKING SHOULD BE EXPORT STANDARD AND SHIPPING MARKS MUST BE MENTIONED ON PACKING ROLLS/CARTONS."
+    },
+    {
+      "clauseNumber": 9,
+      "clauseMarker": "09.",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED IN EACH PACKING/CONTAINER AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS."
+    },
+    {
+      "clauseNumber": 10,
+      "clauseMarker": "10.",
+      "verbatimText": "BILL OF LADING SHALL INDICATE QUANTITY OF MERCHANDISE, GROSS AND NET WEIGHT, THE NAME, ADDRESS AND TELEPHONE NUMBER OF THE SHIPPING CO'S AGENT IN BANGLADESH."
+    },
+    {
+      "clauseNumber": 11,
+      "clauseMarker": "11.",
+      "verbatimText": "USD 50.00 SHALL BE DEDUCTED AS DISCREPANT DOCUMENT HANDLING CHARGE FOR EACH SET OF DOCUMENTS IF ANY AND ACCEPTED BY THE APPLICANT AND USD 50.00 FOR IMPORT PAYMENT CHARGE."
+    },
+    {
+      "clauseNumber": 12,
+      "clauseMarker": "12.",
+      "verbatimText": "ORIGINAL DOCUMENTS AGAINST THE LC MUST BE SENT TO JAMUNA BANK PLC. GULSHAN BRANCH, 116, GULSHAN, AVENUE, GULSHAN-2, DHAKA-1212, BANGLADESH THROUGH NOMINATED BANK ONLY. DOCUMENTS SUBMITTED BY BANKS OTHER THAN NOMINATED BANK/THE BENEFICIARY DIRECTLY/ANY OTHER PERSON OR INSTITUTION ON BEHALF OF THE BENEFICIARY WILL NOT BE ACCEPTED."
+    },
+    {
+      "clauseNumber": 13,
+      "clauseMarker": "13.",
+      "verbatimText": "JAMUNA BANK PLC WILL NOT HANDLE ANY TRANSACTION NOR NEGOTIATE/ACCEPT ANY DOCUMENTS NOR LIABLE FOR ANY DELAY OR PERFORMANCE FAILURE DUE TO ANY APPLICABLE REGULATORY SANCTIONS."
+    },
+    {
+      "clauseNumber": 14,
+      "clauseMarker": "14.",
+      "verbatimText": "DOCUMENTS MUST NOT BE DRAWN IN EXCESS OF CREDIT VALUE AND DOCUMENTS MUST BE PRESENTED WITHIN THE VALIDITY OF THE CREDIT."
+    },
+    {
+      "clauseNumber": 15,
+      "clauseMarker": "15.",
+      "verbatimText": "ALL DOCUMENTS MUST BE PREPARED IN ENGLISH."
+    },
+    {
+      "clauseNumber": 16,
+      "clauseMarker": "16.",
+      "verbatimText": "TOLERANCE 5 PCT (+/-) IS ALLOWED BOTH QUANTITY AND VALUE."
+    }
+  ],
+  "field46AClauses": [
+    {
+      "id": "46A.1",
+      "field": "46A",
+      "clauseNumber": 1,
+      "clauseMarker": "01.",
+      "verbatimText": "BENEFICIARY'S DRAFT IN DUPLICATE AT 120 DAYS FROM THE DATE OF BL DRAWN ON US AND MARKED ''DRAWN UNDER JAMUNA BANK PLC.'GULSHAN BRANCH,116 GULSHAN AVENUE ,GULSHAN-2, DHAKA-1212,BANGLADESH'' MENTIONING OUR L/C.NO.304326060103 DT: 05.07.2026.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.2",
+      "field": "46A",
+      "clauseNumber": 2,
+      "clauseMarker": "02.",
+      "verbatimText": "BENEFICIARY'S SIGNED COMMERCIAL INVOICE IN 06 (SIX) COPIES CERTIFYING IMPORT AGAINST THE EXPORT LC NO: LKWL/LPP/001/2026 DT: 30.04.2026 H.S.CODE NO: 5205.13.00, 5205.23.00, 5205.24.00 (IMPORTER), 5205.13.10 (EXPORTER) APPLICANT'S BIN NO: 000862637-0204 (OLD) / 000862637-1406 (NEW) IRC NO:BA-114628, JAMUNA BANK PLC BIN NO: 001901948-0109 (NEW) / 001901948-0101 (OLD) TELEPHONE NO: +8802222260350 MUST BE MENTIONED IN ALL DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.3",
+      "field": "46A",
+      "clauseNumber": 3,
+      "clauseMarker": "03.",
+      "verbatimText": "CLEAN ORIGINAL BILL OF LADING CONSIGNED TO THE ORDER OF JAMUNA BANK PLC,GULSHAN BRANCH,116, GULSHAN AVENUE GULSHAN-2 DHAKA-1212,BANGLADESH, MARKING '' FREIGHT PREPAID'' AND MARKED NOTIFY APPLICANT AND US GIVING FULL NAME AND ADDRESS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.4",
+      "field": "46A",
+      "clauseNumber": 4,
+      "clauseMarker": "04.",
+      "verbatimText": "INSURANCE COVERED BY OPENERS. ALL SHIPMENT UNDER THIS CREDIT MUST BE ADVISED BY THE BENEFICIARY WITHIN 07 (SEVEN) DAYS AFTER SHIPMENT DIRECTLY TO ASIA PACIFIC GENERAL INSURANCE PLC, HEAD OFFICE: HOMESTEAD GULSHAN LINK TOWER (6TH FLOOR),TA-99 GULSHAN-BADDA LINK ROAD, DHAKA-1212, BANGLADESH REFERRING COVER NOTE NUMBER APGIC/HO/MC-2177/06/2026 DT.29.06.2026 BY e-mail: appgic@bdcom.com AND A SEPARATE CERTIFICATETO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.COVER NOTE NUMBER MUST BE MENTIONED IN ALL SHIPPING DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.5",
+      "field": "46A",
+      "clauseNumber": 5,
+      "clauseMarker": "05.",
+      "verbatimText": "CERTIFICATE OF ORIGIN ISSUED BY CHAMBER OF COMMERCE/ GOVT. AUTHORITY OF THE EXPORTING COUNTRY/ISSUED BY BENEFICIARY CERTIFYING THAT THE GOODS ARE OF INDIA ORIGIN. EXPORT LC/CONTRACT NO. AND BACK TO BACK LC NO.304326060103 DATE.05.07.2026. MUST BE MENTIONED IN CERTIFICATE OF ORIGIN.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.6",
+      "field": "46A",
+      "clauseNumber": 6,
+      "clauseMarker": "06.",
+      "verbatimText": "SIGNED DETAILS PACKING LIST REQUIRED IN FOUR COPIES AND PACKING LIST MUST SHOW THE WEIGHT IN KG.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.7",
+      "field": "46A",
+      "clauseNumber": 7,
+      "clauseMarker": "07.",
+      "verbatimText": "FOB VALUE (GOODS VALUE) AND FREIGHT CHARGE MUST BE MENTIONED SEPARATELY IN COMMERCIAL INVOICE.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "46A.8",
+      "field": "46A",
+      "clauseNumber": 8,
+      "clauseMarker": "08.",
+      "verbatimText": "INSPECTION CERTIFICATE ISSUED BY BENEFICIARY MUST ACCOMPANY ORIGINAL DOCUMENTS.",
+      "category": "document_requirement",
+      "type": "bake_in_instruction",
+      "affectedDocuments": [
+        "invoice",
+        "packing_list"
+      ],
+      "appliesToDocument": [
+        "invoice",
+        "packing_list"
+      ],
+      "isAutoAppliable": true,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ],
+  "field47AClauses": [
+    {
+      "id": "47A.1",
+      "field": "47A",
+      "clauseNumber": 1,
+      "clauseMarker": "01.",
+      "verbatimText": "DOCUMENTS EVIDENCING SHIPMENT MUST NOT BE DATED EARLIER THAN DATE OF OPENING OF THIS CREDIT.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.2",
+      "field": "47A",
+      "clauseNumber": 2,
+      "clauseMarker": "02.",
+      "verbatimText": "BENEFICIARY MUST SEND ONE SET OF NON-NEGOTIABLE DOCUMENTS DIRECTLY TO THE APPLICANT WITHIN 5 (FIVE) WORKING DAYS AFTER SHIPMENT THROUGH e-mail:zahir@mfgbd.NET AND COPY OF E-MAIL SHALL ACCOMPANY THE ORIGINAL DOCUMENTS AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.3",
+      "field": "47A",
+      "clauseNumber": 3,
+      "clauseMarker": "03.",
+      "verbatimText": "SHIPMENT MUST BE MADE IN A REGULAR CARRIER AND AND SHIPMENT BY FLAG CARRIER OF ISRAEL IS STRICTLY PROHIBITED AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.4",
+      "field": "47A",
+      "clauseNumber": 4,
+      "clauseMarker": "04.",
+      "verbatimText": "ALL DOCUMENTS SHALL BEAR OUR L/C NO. AND DATE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.5",
+      "field": "47A",
+      "clauseNumber": 5,
+      "clauseMarker": "05.",
+      "verbatimText": "BLANK BACKED, SHORT FORM, CHARTERED PARTY OR STALE BILL OF LADING IS NOT ACCEPTABLE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.6",
+      "field": "47A",
+      "clauseNumber": 6,
+      "clauseMarker": "06.",
+      "verbatimText": "FOURTEEN DAYS FREE TIME CONTAINER DETENTION IS THE PORT OF DESTINATION SHOULD BE MENTIONED ON THE ORIGINAL BILL OF LADING OR SEPARATE CERTIFICATE FROM SHIPPING LINE 14 DAYS FREE TIME ARE ACCEPTABLE OR SHIPPING LINE WEBSITE TRACKING OR SHIPPING LINE CONFIRMATION EMAIL.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.7",
+      "field": "47A",
+      "clauseNumber": 7,
+      "clauseMarker": "07.",
+      "verbatimText": "BENEFICIARY MUST CERTIFY ON THE INVOICES THAT THE QUALITY, QUANTITY, OTHER PARTICULARS AND UNIT PRICE OF THE MERCHANDISE SUPPLIED ARE STRICTLY IN CONFORMITY WITH THE ABOVE PROFORMA INVOICE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.8",
+      "field": "47A",
+      "clauseNumber": 8,
+      "clauseMarker": "08.",
+      "verbatimText": "PACKING SHOULD BE EXPORT STANDARD AND SHIPPING MARKS MUST BE MENTIONED ON PACKING ROLLS/CARTONS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.9",
+      "field": "47A",
+      "clauseNumber": 9,
+      "clauseMarker": "09.",
+      "verbatimText": "COUNTRY OF ORIGIN MUST BE MENTIONED IN EACH PACKING/CONTAINER AND A SEPARATE CERTIFICATE TO THIS EFFECT MUST ACCOMPANY THE ORIGINAL DOCUMENTS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.10",
+      "field": "47A",
+      "clauseNumber": 10,
+      "clauseMarker": "10.",
+      "verbatimText": "BILL OF LADING SHALL INDICATE QUANTITY OF MERCHANDISE, GROSS AND NET WEIGHT, THE NAME, ADDRESS AND TELEPHONE NUMBER OF THE SHIPPING CO'S AGENT IN BANGLADESH.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.11",
+      "field": "47A",
+      "clauseNumber": 11,
+      "clauseMarker": "11.",
+      "verbatimText": "USD 50.00 SHALL BE DEDUCTED AS DISCREPANT DOCUMENT HANDLING CHARGE FOR EACH SET OF DOCUMENTS IF ANY AND ACCEPTED BY THE APPLICANT AND USD 50.00 FOR IMPORT PAYMENT CHARGE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.12",
+      "field": "47A",
+      "clauseNumber": 12,
+      "clauseMarker": "12.",
+      "verbatimText": "ORIGINAL DOCUMENTS AGAINST THE LC MUST BE SENT TO JAMUNA BANK PLC. GULSHAN BRANCH, 116, GULSHAN, AVENUE, GULSHAN-2, DHAKA-1212, BANGLADESH THROUGH NOMINATED BANK ONLY. DOCUMENTS SUBMITTED BY BANKS OTHER THAN NOMINATED BANK/THE BENEFICIARY DIRECTLY/ANY OTHER PERSON OR INSTITUTION ON BEHALF OF THE BENEFICIARY WILL NOT BE ACCEPTED.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.13",
+      "field": "47A",
+      "clauseNumber": 13,
+      "clauseMarker": "13.",
+      "verbatimText": "JAMUNA BANK PLC WILL NOT HANDLE ANY TRANSACTION NOR NEGOTIATE/ACCEPT ANY DOCUMENTS NOR LIABLE FOR ANY DELAY OR PERFORMANCE FAILURE DUE TO ANY APPLICABLE REGULATORY SANCTIONS.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.14",
+      "field": "47A",
+      "clauseNumber": 14,
+      "clauseMarker": "14.",
+      "verbatimText": "DOCUMENTS MUST NOT BE DRAWN IN EXCESS OF CREDIT VALUE AND DOCUMENTS MUST BE PRESENTED WITHIN THE VALIDITY OF THE CREDIT.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.15",
+      "field": "47A",
+      "clauseNumber": 15,
+      "clauseMarker": "15.",
+      "verbatimText": "ALL DOCUMENTS MUST BE PREPARED IN ENGLISH.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    },
+    {
+      "id": "47A.16",
+      "field": "47A",
+      "clauseNumber": 16,
+      "clauseMarker": "16.",
+      "verbatimText": "TOLERANCE 5 PCT (+/-) IS ALLOWED BOTH QUANTITY AND VALUE.",
+      "category": "banking_condition",
+      "type": "compliance_rule",
+      "affectedDocuments": [
+        "all"
+      ],
+      "appliesToDocument": [
+        "all"
+      ],
+      "isAutoAppliable": false,
+      "instructionSummary": "",
+      "plainEnglishSummary": ""
+    }
+  ]
+}

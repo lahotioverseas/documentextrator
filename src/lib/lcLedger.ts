@@ -15,11 +15,19 @@ export function normalizeLCNumber(lcNo: string): string {
 export function parseTradeDate(raw?: string | null): Date | null {
   if (!raw) return null;
   const s = String(raw).trim();
-  let m = s.match(/^(\d{2})(\d{2})(\d{2})$/);
+  // "02122026" typed with no separators: DDMMYYYY (YYYYMMDD when it starts with the year)
+  let m = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (m) {
+    const ymd = s.match(/^((?:19|20)\d{2})(\d{2})(\d{2})$/);
+    if (ymd && Number(ymd[2]) >= 1 && Number(ymd[2]) <= 12 && Number(m[2]) > 12) return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+    if (Number(m[2]) >= 1 && Number(m[2]) <= 12) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  }
+  m = s.match(/^(\d{2})(\d{2})(\d{2})$/);
   if (m) return new Date(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+  m = s.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{2,4})$|^(\d{1,2})\s+(\d{1,2})\s+(\d{4})$/);
+  if (m && m[4]) m = [m[0], m[4], m[5], m[6]] as unknown as RegExpMatchArray;
   if (m) {
     const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
     return new Date(year, Number(m[2]) - 1, Number(m[1]));

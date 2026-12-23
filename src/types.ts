@@ -80,6 +80,8 @@ export interface SaleContractData {
   documentRequirements: string[];
   termsAndConditions: string[];
   fieldSources?: Record<string, FieldConfidence>;
+  /** Set when several sale contracts are shipped together: every contract no., the first one first. */
+  contractNos?: string[];
 }
 
 export interface PackingRow {
@@ -127,6 +129,8 @@ export interface ExportData {
   buyersOrderNo: string;
   buyersOrderDate: string;
   contractNo?: string; // sale contract no. (picks the right proforma when 45A lists several)
+  /** Every sale contract of this shipment, when there are several (LOL/0481). */
+  contractNos?: string[];
   blNo?: string;
   otherReference?: string;
   consignee: string; // "TO ORDER" or full address
@@ -726,6 +730,8 @@ export interface WorkflowState {
   currentStage: 1 | 2 | 3 | 4 | 5;
   sourceDocuments: SourceDocument[];
   contractData: SaleContractData | null;
+  /** More sale contracts shipped under the same LC (LOL/0481): their products appear on every document. */
+  additionalContracts?: SaleContractData[];
   exportDraftData: ExportData | null;
   preShipmentData?: PreShipmentInvoiceData | null;
   shipmentDetails?: ShipmentTransportDetails | null;

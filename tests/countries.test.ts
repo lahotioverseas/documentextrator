@@ -5,6 +5,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { exportDataFromPreShipment, generateFinalDocumentSet, blExtraLines } from '../src/lib/documentGenerators';
+import { mergeSaleContracts } from '../src/lib/contracts';
 
 let passed = 0;
 const failures: string[] = [];
@@ -22,13 +23,18 @@ function eq(label: string, got: unknown, expected: unknown) {
   else failures.push(`${label}\n    expected: ${JSON.stringify(expected)}\n    got:      ${JSON.stringify(got)}`);
 }
 
-function build(inv: string) {
+function build(inv: string, patchContract?: (c: any) => any) {
   const dir = fileURLToPath(new URL(`./fixtures/sets/${inv}`, import.meta.url));
   const j = (n: string) => existsSync(`${dir}/${n}.json`) ? JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8')) : null;
   const amds: any[] = [];
   for (let i = 1; j(`amd${i}`); i++) amds.push(j(`amd${i}`));
   const lc = j('lc');
-  return generateFinalDocumentSet(exportDataFromPreShipment(j('pre'), lc, j('contract')), lc, amds, undefined, j('ship'));
+  // contract2.json, contract3.json ...: more sale contracts shipped under the same LC (LOL/0481)
+  const contracts = [j('contract')];
+  for (let i = 2; j(`contract${i}`); i++) contracts.push(j(`contract${i}`));
+  let contract = mergeSaleContracts(contracts);
+  if (patchContract) contract = patchContract(contract);
+  return generateFinalDocumentSet(exportDataFromPreShipment(j('pre'), lc, contract), lc, amds, undefined, j('ship'));
 }
 
 // ---------------- LOL/0440 Vietnam: field 59 has only the town; address from 47A; LC gives no H.S. code
@@ -81,7 +87,66 @@ function build(inv: string) {
   eq('0481 packing list heading', pl.docHeading, 'DETAILED PACKING LIST');
   eq('0481 one packing row per count', pl.packingRows.map(r => r.count), ['NE 30/1 CH-CMPT', 'NE 36/1 CH-CMPT']);
   has('0481 packing evidence as a sentence', pl.goodsDescriptionVerbatim, 'WE HEREBY CERTIFY THAT THE GOODS HAVE BEEN PACKED IN');
+  // LC 44F "HAMBURG PORT IN GERMANY": invoice / packing list / COO print the pre-shipment port, the B/L keeps the LC's words
+  eq('0481 invoice port of discharge', inv.portOfDischarge, 'HAMBURG, GERMANY');
+  eq('0481 invoice final destination', inv.finalDestination, 'HAMBURG, GERMANY');
+  eq('0481 packing list port of discharge', pl.portOfDischarge, 'HAMBURG, GERMANY');
+  eq('0481 COO port of discharge', d.certificateOfOrigin.portOfDischarge, 'HAMBURG, GERMANY');
+  eq('0481 B/L port of discharge as the LC words it', bl.portOfDischarge, 'HAMBURG PORT IN GERMANY');
+  // Pre-shipment invoice box "100 CRTNS+PLTS": the clerk prints 100 PACKAGES on every document
+  eq('0481 invoice packages', inv.lineItems[0].noAndKindOfPkg, '100 PACKAGES');
+  has('0481 packing list packages', JSON.stringify(pl), '100 PACKAGES');
+  has('0481 B/E packages', JSON.stringify(d.billOfExchange), '100 PACKAGES');
+  eq('0481 B/L packages', bl.packagesCountAndKind, '100 PACKAGES');
+  eq('0481 COO packages', d.certificateOfOrigin.cartonCountOrPackages, '100 PACKAGES');
 }
+
+// ---------------- Two sale contracts in one shipment: S/0245/26-27 (NE 30/1) + S/0245A/26-27 (NE 36/1), LOL/0481
+{
+  const dir = fileURLToPath(new URL('./fixtures/sets/0481', import.meta.url));
+  const c1 = JSON.parse(readFileSync(`${dir}/contract.json`, 'utf8'));
+  const c2 = JSON.parse(readFileSync(`${dir}/contract2.json`, 'utf8'));
+  const m = mergeSaleContracts([c1, c2])!;
+  eq('merged: both products', m.items.map(i => i.description.split('\n')[0]), ['NE 30/1 COMBED', 'NE 36/1 COMBED']);
+  eq('merged: items renumbered', m.items.map(i => i.itemNo), [1, 2]);
+  eq('merged: values added', m.totalValue, 71932);
+  has('merged: value in words', m.totalValueWords, 'SEVENTY ONE THOUSAND NINE HUNDRED THIRTY TWO');
+  eq('merged: every contract no.', m.contractNos, ['S/0245/26-27', 'S/0245A/26-27']);
+  eq('merged: main contract no. kept', m.contractNo, 'S/0245/26-27');
+  eq('merged: one contract stays as it is', mergeSaleContracts([c1]), c1);
+  const d = build('0481');
+  const desc = d.commercialInvoice.lineItems.map(l => l.description).join('\n');
+  has('0481 two contracts: product 1 on invoice', desc, 'NE 30/1 COMBED');
+  has('0481 two contracts: product 2 on invoice', desc, 'NE 36/1 COMBED');
+  has('0481 two contracts: product 2 on B/L', d.billOfLading.goodsDescription, 'NE 36/1');
+  has('0481 two contracts: product 2 on COO', d.certificateOfOrigin.goodsDescription, 'NE 36/1');
+  // LC 45A naming two proformas: with both contracts in the shipment, both stay (one contract keeps only its own)
+  const both = build('0204', c => ({ ...c, contractNos: ['S/0078/26-27', 'S/0079/26-27'] }));
+  const both45A = both.commercialInvoice.lineItems.map(l => l.description).join('\n');
+  has('0204 both contracts: S/0078 kept', both45A, 'S/0078/26-27');
+  has('0204 both contracts: S/0079 kept', both45A, 'S/0079/26-27');
+}
+
+// ---------------- B/L date typed without separators ("02122026") prints as 02/12/2026 everywhere
+{
+  const d = build('0481');
+  const dir = fileURLToPath(new URL('./fixtures/sets/0481', import.meta.url));
+  const j = (n: string) => JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8'));
+  const typed = generateFinalDocumentSet(exportDataFromPreShipment(j('pre'), j('lc'), j('contract')), j('lc'), [], undefined, { ...j('ship'), transportDocDate: '02122026' });
+  eq('B/L date 02122026: invoice date', typed.commercialInvoice.invoiceDate, '02/12/2026');
+  has('B/L date 02122026: other reference', typed.commercialInvoice.otherReference, 'DT. 02/12/2026');
+  eq('B/L date 02122026: packing list date', typed.packingList.invoiceDate, d.packingList.invoiceDate);
+  eq('B/L date 02122026: B/E date', typed.billOfExchange.date, d.billOfExchange.date);
+}
+
+// ---------------- B/E header: the LC number once ("DRAWN UNDER DOCUMENTARY CREDIT NO : ... DATE ..." then the mandated text)
+for (const [set, no] of [['0457', '141626230085'], ['0454', '411012739444-L'], ['0204', '106626060234'], ['0321', '108026060038']]) {
+  const h = build(set).billOfExchange.headerText;
+  eq(`${set} B/E names the LC number once`, h.split(no).length - 1, 1);
+}
+// 0361 names it again inside the mandated sentence ("... AND BACK TO BACK LC NO. 304326060103 ..."), which stays
+lacks('0361 B/E: no repeated LC number opening', build('0361').billOfExchange.headerText, 'LETTER OF CREDIT NUMBER 304326060103');
+has('0457 B/E header as the clerk types it', build('0457').billOfExchange.headerText, 'DRAWN UNDER DOCUMENTARY CREDIT NO : 141626230085 DATE 261025\nIRC NO. BA-0168972');
 
 // ---------------- LOL/0321 Bangladesh: 5 amendments, one replacing 46A with /REPALL/ in the narrative
 {
@@ -157,6 +222,42 @@ function build(inv: string) {
   has('0454 consignee BIN', inv.consignee, '000002689-0002');
   has('0454 buyer BIN', inv.buyerIfOtherThanConsignee, 'BIN NO. 000368453-0103');
   has('0454 port of loading line', desc, 'PORT OF LOADING: MUNDRA, INDIA');
+}
+
+// ---------------- LOL/0361 Bangladesh (Jamuna Bank, 2 amendments): five products in a QUANTITY / UNIT PRICE / AMNT
+// layout, one shipped; old and new BINs quoted together; draft marked "DRAWN UNDER ..."
+{
+  const d = build('0361');
+  const inv = d.commercialInvoice, bl = d.billOfLading;
+  const desc = inv.lineItems.map(l => l.description).join('\n');
+  has('0361 end-use line kept above the product', desc, 'YARN FOR EXPORT ORIENTED READY MADE GARMENTS INDUSTRY.\nNE 30/1 KH-100 PCT COTTON CARDED YARN FOR KNITTING.\nQUANTITY: 20,865.60 KGS');
+  lacks('0361 no amounts of the LC products', desc, 'AMNT');
+  lacks('0361 no other product', desc, 'NE 26/1');
+  has('0361 own proforma only', desc, 'NO.: S/0089/26-27 DT. 19.06.2026');
+  lacks('0361 no other proforma', desc, 'S/0085/26-27');
+  has('0361 mandate without the invoice words', desc, 'IMPORT AGAINST THE EXPORT LC NO: LKWL/LPP/001/2026');
+  lacks('0361 invoice clause words left out', desc, 'SIGNED COMMERCIAL INVOICE IN 06');
+  has('0361 shipped H.S. codes keep (IMPORTER)', desc.replace(/\s+/g, ' '), '5205.13.00(IMPORTER),5205.13.10(EXPORTER)');
+  has('0361 cover note number filled in', desc.replace(/\s+/g, ' '), 'INSURANCE COVER NOTE NUMBER APGIC/HO/MC-2177/06/2026 DT.29.06.2026');
+  lacks('0361 not the whole insurance clause', desc, 'MUST BE ADVISED');
+  has('0361 export LC filled in', desc.replace(/\s+/g, ' '), 'EXPORT LC/CONTRACT NO. LKWL/LPP/001/2026 DT: 30.04.2026 AND BACK TO BACK LC NO.');
+  has('0361 FOB label as the LC words it', desc, 'FOB VALUE (GOODS VALUE): USD 59350.24\nFREIGHT CHARGE: USD 1160.00');
+  has('0361 certify on the invoices', desc.replace(/\s+/g, ' '), 'WE HEREBY CERTIFYING THAT THE QUALITY, QUANTITY, OTHER PARTICULARS AND UNIT PRICE OF THE MERCHANDISE SUPPLIED ARE STRICTLY IN CONFORMITY WITH THE ABOVE PROFORMA INVOICE.');
+  lacks('0361 no certificate made of the mandate', desc, 'CERTIFYING THAT IMPORT AGAINST');
+  has('0361 packing standard without the marks order', desc, 'PACKING SHOULD BE EXPORT STANDARD.');
+  has('0361 consignee', inv.consignee, 'TO THE ORDER OF\nJAMUNA BANK PLC');
+  lacks('0361 consignee stops before MARKING', inv.consignee, 'FREIGHT PREPAID');
+  has('0361 bank BIN new and old', inv.consignee, 'BIN NO. 001901948-0109(NEW)/ 001901948-0101(OLD)');
+  has('0361 applicant BIN old and new', inv.buyerIfOtherThanConsignee, 'BIN NO. 000862637-0204(OLD)/ 000862637-1406(NEW)');
+  has('0361 notify 2 = issuing bank ("AND US GIVING FULL NAME AND ADDRESS")', bl.notifyParty2, 'JAMUNA BANK PLC');
+  lacks('0361 notify 2 is no role text', bl.notifyParty2, 'GIVING');
+  eq('0361 B/E marked as the LC dictates', d.billOfExchange.headerText.split('\n')[0],
+    'DRAWN UNDER JAMUNA BANK PLC. "GULSHAN BRANCH, 116 GULSHAN AVENUE, GULSHAN-2, DHAKA-1212, BANGLADESH" OUR L/C NO. 304326060103 DT: 05.07.2026');
+  const certs = d.beneficiaryCertificates;
+  const insurer = certs.flatMap(c => c.recipients || []).find(r => /INSURANCE/.test(r.address))?.address || '';
+  lacks('0361 insurer address ends before REFERRING', insurer, 'REFERRING');
+  has('0361 non-negotiable certificate', certs.find(c => /NON-NEGOTIABLE/.test(c.text))?.text,
+    'WE HEREBY CONFIRMING THAT ONE SET OF NON-NEGOTIABLE DOCUMENTS HAS BEEN SENT DIRECTLY TO THE APPLICANT WITHIN 5 (FIVE) WORKING DAYS AFTER SHIPMENT THROUGH E-MAIL:ZAHIR@MFGBD.NET.');
 }
 
 console.log(`countries: ${passed} passed, ${failures.length} failed`);

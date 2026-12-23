@@ -7,7 +7,7 @@ import {
   TransportDocExtract
 } from '../types';
 import { convertFileToVisionParts } from '../lib/pdfVisionHelper';
-import { shipmentFromTransportDoc, checkTransportDocAgainstInvoice } from '../lib/transportDoc';
+import { shipmentFromTransportDoc, checkTransportDocAgainstInvoice, toDDMMYYYY } from '../lib/transportDoc';
 import { sampleBankProfiles } from '../data/samplePresets';
 import { BLDescriptionExtras } from './BLDescriptionExtras';
 import {
@@ -79,6 +79,16 @@ const EditableField = ({ value, onChange, multiline = false, className = '' }: {
 };
 
 const EMPTY_SHIPMENT: ShipmentTransportDetails = { transportDocNo: '', transportDocDate: '' };
+
+// A date typed as "02122026" or "2.12.26" is stored as 02/12/2026 (certificates date: 02.12.2026)
+const DATE_FIELDS = new Set<keyof ShipmentTransportDetails>(['transportDocDate', 'shippingBillDate', 'customsEntryDate', 'documentsDate']);
+const cleanShipValue = (key: keyof ShipmentTransportDetails, raw: string) => {
+  const v = raw.trim();
+  if (!DATE_FIELDS.has(key)) return v;
+  const ymd = toDDMMYYYY(v.replace(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2})$/, (_, d, m, y) => `${d}/${m}/20${y}`));
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(ymd)) return v;
+  return key === 'documentsDate' ? ymd.replace(/\//g, '.') : ymd;
+};
 
 const SHIPMENT_FIELDS: Array<{ key: keyof ShipmentTransportDetails; label: string; placeholder?: string }> = [
   { key: 'transportDocNo', label: 'LR / B/L No.', placeholder: '26554' },
@@ -250,7 +260,11 @@ export const Stage4BillOfLading: React.FC<Stage4BillOfLadingProps> = ({
               <input
                 defaultValue={String(ship[f.key] || '')}
                 placeholder={f.placeholder}
-                onBlur={e => e.target.value.trim() !== (ship[f.key] || '') && commitShip({ [f.key]: e.target.value.trim() })}
+                onBlur={e => {
+                  const v = cleanShipValue(f.key, e.target.value);
+                  e.target.value = v;
+                  if (v !== (ship[f.key] || '')) commitShip({ [f.key]: v });
+                }}
                 className="w-full px-2 py-1.5 border border-slate-300 rounded"
               />
             </label>
